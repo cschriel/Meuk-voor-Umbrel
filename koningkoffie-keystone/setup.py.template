@@ -154,20 +154,61 @@ if (form) form.addEventListener('submit', async function(event) {
 '''
 
 
-def page(info, saved, token, message=''):
+def read_network_status(info, data):
+    if not info.get('configured'):
+        return None
+    path = data / 'network-status.json'
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 16384:
+            return None
+        report = json.loads(path.read_text())
+        network = info.get('network') or {}
+        if (not isinstance(report, dict) or report.get('controller_ip') != network.get('controller_ip')
+                or report.get('lan_ip') != network.get('lan_ip') or not isinstance(report.get('checks'), list)):
+            return None
+        return report
+    except (OSError, ValueError):
+        return None
+
+
+def network_status_html(report):
+    if not report:
+        return ''
+    escape = lambda value: html.escape(str(value))
+    labels = {'ready': 'Reachable', 'no_route': 'No route to host / LAN neighbor unreachable',
+              'timeout': 'Timed out', 'refused': 'Connection refused',
+              'tls_error': 'TCP connected, TLS handshake failed',
+              'source_unavailable': 'Keystone LAN address unavailable', 'connection_error': 'Connection failed'}
+    content = '<h2>Startup connection check</h2><p>From <code>' + escape(report['lan_ip']) + '</code> to Protect <code>' + escape(report['controller_ip']) + '</code></p><ul>'
+    for check in report['checks']:
+        if not isinstance(check, dict):
+            continue
+        content += '<li>TCP ' + escape(check.get('port', '')) + ': ' + escape(labels.get(check.get('result'), 'Unknown')) + '</li>'
+    content += '</ul>'
+    neighbor = report.get('neighbor')
+    if isinstance(neighbor, dict) and neighbor.get('resolved') is not None:
+        content += '<p>LAN neighbor: ' + ('resolved' if neighbor['resolved'] else 'unresolved') + ' on ' + escape(neighbor.get('interface', '')) + '.</p>'
+    content += '<p class="muted">Last startup check: ' + escape(report.get('checked_at', 'unknown')) + '. These are startup measurements, not continuous monitoring.</p>'
+    if report.get('state') == 'waiting':
+        content += '<p class="notice">Waiting for Protect. Retrying automatically without restarting the container or database. Check the IP assignment and whether UniFi permits this client to reach Protect.</p>'
+    content += '<p><a href="/umbrel-setup">Refresh connection results</a></p>'
+    return content
+
+
+def page(info, saved, token, message='', diagnostics=None):
     escape = html.escape
     saved = saved or {}
     active = info.get('configured', False)
     pending = bool(saved) and (saved != info.get('network') or (not active and not info.get('error')))
     legacy = legacy_network(saved)
-    content = ''
+    content = network_status_html(diagnostics)
     if message or info.get('error'):
         content += '<p class="error">' + escape(message or info['error']) + '</p>'
     if pending:
         content += '<p class="notice">Settings saved. Restart Keystone from its menu on the Umbrel home screen, then open it again.</p>'
-    elif active:
+    elif active and not (diagnostics and diagnostics.get('state') == 'waiting'):
         content += '<p class="notice">Network configured. <a href="/">Open the Keystone dashboard</a>. Initial model downloads can take several minutes.</p>'
-    else:
+    elif not active:
         content += '<p>Give Keystone its own address on the same wired LAN as UniFi Protect. The app manages its network automatically.</p>'
     if legacy:
         content += '<p>This installation uses the earlier externally managed network. Its configuration is preserved; automatic conversion is disabled to avoid disrupting an adopted device.</p>'
@@ -211,7 +252,7 @@ async def show_setup(request, message=''):
     except (ValueError, OSError) as exc:
         saved = None
         message = str(exc) if isinstance(exc, ValueError) else 'Cannot read saved network settings.'
-    return web.Response(text=page(request.app['info'], saved, request.app['token'], message), content_type='text/html', headers={'Cache-Control': 'no-store'})
+    return web.Response(text=page(request.app['info'], saved, request.app['token'], message, read_network_status(request.app['info'], request.app['data'])), content_type='text/html', headers={'Cache-Control': 'no-store'})
 
 
 async def save(request):

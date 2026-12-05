@@ -6,16 +6,20 @@ envsubst. Run as root under tini; upstream drops both application process UIDs.
 from __future__ import annotations
 
 import dataclasses
+from datetime import datetime, timezone
+import errno
 import ipaddress
 import json
 import os
 from pathlib import Path
 import signal
 import socket
+import ssl
 import stat
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 
 DATA = Path("/data")
@@ -231,6 +235,97 @@ def health() -> int:
         return 1
 
 
+
+def connection_probe(host: str, port: int, source: str, tls: bool = True) -> dict:
+    """Check only the configured controller, using the actual LAN source IP.
+
+    This is connectivity discovery, not authentication: no pin is written or
+    changed, no credentials are sent, and upstream still verifies its own pins.
+    """
+    result = {"port": port, "source_ip": source, "tcp_connected": False}
+    try:
+        with socket.create_connection((host, port), timeout=3, source_address=(source, 0)) as raw:
+            result["tcp_connected"] = True
+            if tls:
+                context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+                context.check_hostname = False
+                context.verify_mode = ssl.CERT_NONE
+                with context.wrap_socket(raw, server_hostname=host) as secure:
+                    if not secure.getpeercert(binary_form=True):
+                        raise ssl.SSLError("Peer supplied no certificate")
+        result["result"] = "ready"
+    except ssl.SSLError:
+        result["result"] = "tls_error"
+    except TimeoutError:
+        result["result"] = "timeout"
+    except OSError as exc:
+        result["result"] = {
+            errno.EHOSTUNREACH: "no_route", errno.ENETUNREACH: "no_route",
+            errno.ECONNREFUSED: "refused", errno.ETIMEDOUT: "timeout",
+            errno.EADDRNOTAVAIL: "source_unavailable",
+        }.get(exc.errno, "connection_error")
+    return result
+
+
+def neighbor_status(host: str, path: Path = Path("/proc/net/arp")) -> dict:
+    # Read only this container's neighbor table; do not enumerate LAN clients.
+    try:
+        for line in path.read_text().splitlines()[1:]:
+            fields = line.split()
+            if len(fields) >= 6 and fields[0] == host:
+                return {"resolved": bool(int(fields[2], 16) & 2), "interface": fields[5]}
+    except (OSError, ValueError):
+        pass
+    return {"resolved": None, "interface": ""}
+
+
+def publish_network_status(status: dict) -> None:
+    status = {**status, "checked_at": datetime.now(timezone.utc).isoformat()}
+    fd, name = tempfile.mkstemp(prefix=".network-status-", dir=DATA)
+    try:
+        with os.fdopen(fd, "w") as handle:
+            # The rootless setup service can read the report, not alter pins.
+            os.fchmod(handle.fileno(), 0o640)
+            os.fchown(handle.fileno(), 0, 1000)
+            json.dump(status, handle)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(name, DATA / "network-status.json")
+    finally:
+        Path(name).unlink(missing_ok=True)
+
+
+def wait_for_controller() -> None:
+    from keystone.config import load_config
+
+    config = load_config(CONFIG)
+    controller = config.controller.host
+    source = os.environ["KEYSTONE_DEVICE_ADVERTISE_IP"]
+    port = config.controller.control_port
+    # Avoid restarting PostgreSQL and reconnecting a Docker network for a
+    # transient startup reachability failure. Umbrel Stop remains immediate.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    signal.signal(signal.SIGINT, lambda *_: sys.exit(0))
+    attempt = 0
+    while True:
+        attempt += 1
+        control = connection_probe(controller, port, source)
+        status = {"controller_ip": controller, "lan_ip": source,
+                  "state": "starting" if control["result"] == "ready" else "waiting",
+                  "attempt": attempt, "checks": [control], "neighbor": neighbor_status(controller)}
+        if control["result"] != "ready" and port != 443:
+            status["checks"].append(connection_probe(controller, 443, source, tls=False))
+            status["neighbor"] = neighbor_status(controller)
+        publish_network_status(status)
+        if control["result"] == "ready":
+            print("Keystone: Protect control TLS reachable; starting the upstream services.", flush=True)
+            return
+        if attempt == 1 or attempt % 4 == 0:
+            print("Keystone: waiting for Protect control connection (" + control["result"] +
+                  "). Open /umbrel-setup for network results. Retrying in 15 seconds without restarting the container or database.", flush=True)
+        time.sleep(15)
+
+
 def main() -> None:
     if os.environ.get("UMBREL_KEYSTONE_CONFIGURED") == "false":
         if sys.argv[1:] == ["health"]:
@@ -251,6 +346,7 @@ def main() -> None:
             raise SystemExit("Cannot run diagnostics: check configuration and network bindings.") from None
     try:
         prepare()
+        wait_for_controller()
     except (ConfigurationError, OSError) as exc:
         message = str(exc) if isinstance(exc, ConfigurationError) else "Cannot initialize files or network bindings. Check data ownership and Docker network configuration."
         print("Keystone setup required: " + message, file=sys.stderr, flush=True)

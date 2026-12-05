@@ -1,6 +1,7 @@
 """Behavioral tests for security boundaries, first-run persistence and upstream config."""
 import ast
 import dataclasses
+import errno
 import importlib.machinery
 import importlib.util
 import json
@@ -73,6 +74,64 @@ class NetworkTests(unittest.TestCase):
             with patch.object(bootstrap, "source_address", side_effect=routes):
                 with self.assertRaises(bootstrap.ConfigurationError):
                     bootstrap.network_environment(ENV)
+
+
+class ConnectivityTests(unittest.TestCase):
+    def test_failed_connections_report_reason_and_bind_selected_lan(self):
+        for error, result in [(OSError(errno.EHOSTUNREACH, "hidden"), "no_route"),
+                              (ConnectionRefusedError(errno.ECONNREFUSED, "hidden"), "refused"),
+                              (TimeoutError(), "timeout")]:
+            with self.subTest(result=result), patch.object(bootstrap.socket, "create_connection", side_effect=error) as connect:
+                report = bootstrap.connection_probe("192.0.2.1", 7442, "192.0.2.60")
+                self.assertEqual(report["result"], result)
+                self.assertFalse(report["tcp_connected"])
+                connect.assert_called_once_with(("192.0.2.1", 7442), timeout=3, source_address=("192.0.2.60", 0))
+
+    def test_tls_failure_is_distinguished_from_network_failure(self):
+        with patch.object(bootstrap.socket, "create_connection"), patch.object(bootstrap.ssl, "SSLContext") as context:
+            context.return_value.wrap_socket.side_effect = bootstrap.ssl.SSLError("hidden")
+            report = bootstrap.connection_probe("192.0.2.1", 7442, "192.0.2.60")
+        self.assertTrue(report["tcp_connected"])
+        self.assertEqual(report["result"], "tls_error")
+
+    def test_wait_retries_in_same_process_then_recovers(self):
+        config = Config()
+        config.controller.host = "192.0.2.1"
+        outcomes = [{"port": 7442, "result": "no_route"}, {"port": 443, "result": "no_route"},
+                    {"port": 7442, "result": "timeout"}, {"port": 443, "result": "ready"},
+                    {"port": 7442, "result": "ready"}]
+        with patch("keystone.config.load_config", return_value=config), patch.dict(os.environ, ENV), \
+                patch.object(bootstrap, "connection_probe", side_effect=outcomes), \
+                patch.object(bootstrap, "publish_network_status") as publish, \
+                patch.object(bootstrap, "neighbor_status", return_value={"resolved": False}), \
+                patch.object(bootstrap.signal, "signal"), patch.object(bootstrap.time, "sleep") as sleep, \
+                patch.object(bootstrap.os, "execv") as execute:
+            bootstrap.wait_for_controller()
+        self.assertEqual([call.args[0]["state"] for call in publish.call_args_list], ["waiting", "waiting", "starting"])
+        self.assertEqual(sleep.call_count, 2)
+        execute.assert_not_called()
+
+    def test_report_is_atomic_and_does_not_change_adoption_or_database(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.object(bootstrap, "DATA", Path(temporary)), patch.object(bootstrap.os, "fchown"):
+            data = Path(temporary)
+            (data / "postgres").mkdir()
+            (data / "state").mkdir()
+            identity = data / "state/device-state.json"
+            identity.write_text("preserve")
+            bootstrap.publish_network_status({"state": "waiting", "controller_ip": "192.0.2.1"})
+            report = json.loads((data / "network-status.json").read_text())
+            self.assertEqual(report["state"], "waiting")
+            self.assertIn("checked_at", report)
+            self.assertEqual((data / "network-status.json").stat().st_mode & 0o777, 0o640)
+            self.assertEqual(identity.read_text(), "preserve")
+            self.assertEqual(list(data.glob('.network-status-*')), [])
+
+    def test_neighbor_report_only_includes_configured_controller(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "arp"
+            path.write_text("IP HW Flags MAC Mask Device\n192.0.2.1 0x1 0x0 00:00:00:00:00:00 * eth1\n192.0.2.8 0x1 0x2 aa:bb:cc:dd:ee:ff * eth1\n")
+            self.assertEqual(bootstrap.neighbor_status("192.0.2.1", path), {"resolved": False, "interface": "eth1"})
+            self.assertIsNone(bootstrap.neighbor_status("192.0.2.9", path)["resolved"])
 
 
 class PersistenceTests(unittest.TestCase):

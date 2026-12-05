@@ -76,6 +76,23 @@ class SetupValidationTests(unittest.TestCase):
                 setup.persist_network(NETWORK, data)
             self.assertEqual((data / 'config.yaml').read_text(), 'preserve secret')
 
+    def test_connection_report_rejects_stale_network_and_escapes_values(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            report = {'controller_ip': NETWORK['controller_ip'], 'lan_ip': NETWORK['lan_ip'],
+                      'state': 'waiting', 'checks': [{'port': 7442, 'result': 'no_route'}],
+                      'checked_at': '<script>bad</script>', 'neighbor': {'resolved': False, 'interface': 'eth1'}}
+            (data / 'network-status.json').write_text(json.dumps(report))
+            info = {**INFO, 'configured': True, 'network': NETWORK}
+            self.assertEqual(setup.read_network_status(info, data), report)
+            text = setup.network_status_html(report)
+            self.assertIn('No route to host', text)
+            self.assertIn('without restarting', text)
+            self.assertNotIn('<script>bad', text)
+            self.assertIsNone(setup.read_network_status({**info, 'network': {**NETWORK, 'lan_ip': '192.0.2.61'}}, data))
+            self.assertIsNone(setup.read_network_status(INFO, data))
+
+
     def test_html_escapes_saved_values(self):
         result = setup.page(INFO, {**NETWORK, 'controller_ip': '"><script>alert(1)</script>'}, 'nonce')
         self.assertNotIn('"><script>alert(1)', result)

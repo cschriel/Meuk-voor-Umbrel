@@ -34,7 +34,13 @@ if [[ "$config" != null ]]; then
     error='The saved LAN does not match an existing host interface, or Keystone’s IP belongs to Umbrel. Open setup to correct it.'
   fi
 fi
-jq -cn --argjson host "$host" --argjson network "$config" --argjson configured "$configured" --arg error "$error" '
+mac=''
+if [[ "$configured" == true ]]; then
+  IFS=. read -r a b c d <<< "$(jq -r .lan_ip <<< "$config")"
+  # Locally administered unicast MAC, stable for the configured static IPv4.
+  printf -v mac '02:4b:%02x:%02x:%02x:%02x' "$a" "$b" "$c" "$d"
+fi
+jq -cn --arg mac "$mac" --argjson host "$host" --argjson network "$config" --argjson configured "$configured" --arg error "$error" '
   {info: {host: $host, network: $network, configured: $configured, error: $error},
    definition: {networks: (if $configured then {keystone_lan:
      (if $network.managed == true then {
@@ -42,5 +48,5 @@ jq -cn --argjson host "$host" --argjson network "$config" --argjson configured "
        ipam: {config: [{subnet: $network.subnet, gateway: $network.gateway, ip_range: ($network.lan_ip + "/32")}]}}
       else {external: true, name: "koningkoffie-keystone-lan"} end)} else {} end)},
    attachment: {services: {attachment: {networks: ({default: {}} +
-     (if $configured then {keystone_lan: {ipv4_address: $network.lan_ip}} else {} end))}}}}
+     (if $configured then {keystone_lan: ({ipv4_address: $network.lan_ip} + (if $network.managed == true then {mac_address: $mac} else {} end))} else {} end))}}}}
 '

@@ -65,7 +65,7 @@ def main():
     require(manifest["storage"] == {"dataRoot": "data"}, "Movable persistent data root missing")
     require(manifest["permissions"] == ["GPU"], "Native GPU permission missing")
     require(manifest["dependencies"] == [], "Unexpected required app dependency")
-    require(manifest["version"] == "0.1.7.1", "Unexpected package version")
+    require(manifest["version"] == "0.1.7.2", "Unexpected package version")
     for key in ["name", "tagline", "description", "developer", "website", "repo", "support", "icon", "submitter", "submission"]:
         require(isinstance(manifest.get(key), str) and manifest[key], "Missing manifest field: " + key)
     port = manifest["port"]
@@ -125,6 +125,7 @@ def main():
                 network_model = rendered["networks"]["keystone_lan"]
                 require(rendered["services"]["server"]["networks"]["keystone_lan"]["ipv4_address"] == NETWORK["lan_ip"], "LAN IP interpolation failed")
                 if state == "configured":
+                    require(rendered["services"]["server"]["networks"]["keystone_lan"]["mac_address"] == "02:4b:c0:00:02:3c", "LAN MAC must remain stable for the configured IP")
                     require(not network_model.get("external", False) and network_model["driver"] == "macvlan", "Compose must own the network")
                     require(network_model["name"] == APP.name + "_keystone_lan", "Unexpected network scope")
                     require(network_model["ipam"]["config"][0]["ip_range"] == NETWORK["lan_ip"] + "/32", "IP pool must be a single address")
