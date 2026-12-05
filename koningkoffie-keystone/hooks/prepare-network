@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# OPERATOR-ONLY helper; not an Umbrel lifecycle hook. Never invoked by the app.
+set -euo pipefail
+if [[ $# != 4 || "$1" != --create-network || "$2" != --ip-confirmed-unused ]]; then
+  echo "Usage: sudo bash hooks/prepare-network --create-network --ip-confirmed-unused NETWORK_JSON UMBREL_ROOT" >&2
+  echo "Creates only koningkoffie-keystone-lan and seeds app data/network.json. Read README first." >&2
+  exit 2
+fi
+[[ $(uname -s) == Linux && $EUID == 0 ]] || { echo "Run on the approved Umbrel host as root." >&2; exit 1; }
+helper_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+config=$(bash "$helper_dir/network-config" "$3")
+umbrel_root=$(realpath -e -- "$4")
+[[ -f "$umbrel_root/umbrel.yaml" || -f "$umbrel_root/.umbrel" ]] || {
+  echo "Cannot identify UMBREL_ROOT. Supply the actual Umbrel data root, containing umbrel.yaml or .umbrel." >&2; exit 1;
+}
+name=koningkoffie-keystone-lan
+parent=$(jq -r .parent <<< "$config")
+subnet=$(jq -r .subnet <<< "$config")
+gateway=$(jq -r .gateway <<< "$config")
+lan_ip=$(jq -r .lan_ip <<< "$config")
+ip -j link show dev "$parent" >/dev/null
+docker network inspect umbrel_main_network >/dev/null
+if ip -j -4 addr show | jq -e --arg ip "$lan_ip" 'any(.[].addr_info[]; .local == $ip)' >/dev/null; then
+  echo "Refusing to assign an IP already present on a host interface." >&2; exit 1
+fi
+# Do not overwrite an installed/moved data root. Reconfiguration is documented
+# as a deliberate stop/edit procedure, not an implicit side effect of setup.
+data_dir="$umbrel_root/app-data/koningkoffie-keystone/data"
+settings="$umbrel_root/app-data/koningkoffie-keystone/settings.yml"
+[[ ! -f "$settings" ]] || { echo "App is already installed. Use the README's network recovery/reconfiguration procedure." >&2; exit 1; }
+[[ ! -L "$data_dir" ]] || { echo "Refusing a symlinked data directory." >&2; exit 1; }
+if [[ -e "$data_dir/network.json" ]]; then
+  previous=$(bash "$helper_dir/network-config" "$data_dir/network.json")
+  [[ $(jq -Sc . <<< "$previous") == $(jq -Sc . <<< "$config") ]] || {
+    echo "Existing network.json differs. It has not been changed." >&2; exit 1;
+  }
+fi
+existing=$(docker network inspect "$name" 2>/dev/null) || existing=""
+if [[ -n "$existing" ]]; then
+  jq -e --arg parent "$parent" --arg subnet "$subnet" --arg gateway "$gateway" --arg range "$lan_ip/32" '
+    length == 1 and .[0].Driver == "macvlan" and .[0].Options.parent == $parent
+    and (.[0].Options.macvlan_mode // "bridge") == "bridge"
+    and .[0].Internal == false and .[0].EnableIPv6 == false
+    and (.[0].IPAM.Config | length) == 1
+    and .[0].IPAM.Config[0].Subnet == $subnet
+    and .[0].IPAM.Config[0].Gateway == $gateway
+    and .[0].IPAM.Config[0].IPRange == $range
+    and ((.[0].Containers // {}) | length) == 0
+  ' <<< "$existing" >/dev/null || {
+    echo "Existing dedicated network differs or has endpoints. No network has been modified." >&2; exit 1;
+  }
+else
+  # Physical parent must already exist. Docker must never create a VLAN parent.
+  # An existing dotted interface is allowed; ip link above verifies its existence.
+  docker network create --driver macvlan --opt "parent=$parent" --opt macvlan_mode=bridge \
+    --subnet "$subnet" --gateway "$gateway" --ip-range "$lan_ip/32" \
+    --label app=koningkoffie-keystone "$name" >/dev/null
+fi
+install -d -m 0751 -o 1000 -g 1000 "$data_dir"
+if [[ ! -e "$data_dir/network.json" ]]; then
+  temporary=$(mktemp "$data_dir/.network.XXXXXX")
+  trap 'rm -f -- "$temporary"' EXIT
+  printf '%s\n' "$config" > "$temporary"
+  chmod 0600 "$temporary"
+  chown 1000:1000 "$temporary"
+  # Exclusive publication: never replace an operator-created configuration.
+  ln -- "$temporary" "$data_dir/network.json"
+fi
+echo "Prepared dedicated network and persistent configuration. Install Keystone through Umbrel."
+echo "No existing network, physical interface, firewall, or other application was changed."

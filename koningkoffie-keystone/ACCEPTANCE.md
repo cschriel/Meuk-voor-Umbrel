@@ -1,0 +1,53 @@
+# Physical Umbrel acceptance checklist
+
+Status: **NOT RUN**. This checklist must be completed on the actual Intel N150 Umbrel before production acceptance. It is not executed by CI. Host access, deployment, network creation, reboot, optional feature activation and restore operations each require the operator's authorization. Use a maintenance window appropriate to the shared server, particularly for reboot and recovery.
+
+## Record the environment
+
+- Date, package version/digest and reviewed store commit.
+- umbrelOS version (target 2.0.1), kernel, Docker Engine and Compose versions.
+- Actual GPU PCI ID, kernel driver, firmware status and render/card node names/GIDs.
+- Installed OpenVINO/ONNX Runtime/compute-runtime/media-driver/FFmpeg versions from the container.
+- Protect/UniFi OS version, camera models/count and enabled camera features.
+- Baseline memory/CPU usage, a representative Jellyfin transcode and existing Zoraxy route results.
+- Actual network values in private notes, not in this repository. Confirm the Keystone IP is unused and excluded from DHCP allocation.
+
+## Run and record every result
+
+| # | Test | Required evidence | Result |
+|---|---|---|---|
+| 1 | Prepare the external network, then install from the community store | Correct manifest/icon, no changed existing networks/interfaces/firewall, no host port collision; image digest and amd64 verified | Not run |
+| 2 | Start and allow initialization | PostgreSQL and Keystone run under separate non-root UIDs; container healthy after models finish; no restart loop; data stays within the configured data root | Not run |
+| 3 | Open from Umbrel over HTTP and HTTPS | Dashboard loads from home screen; unauthenticated browser must authenticate; no API whitelist; `Require Umbrel login` remains on | Not run |
+| 4 | Verify isolation and first-run settings | LAN-IP:8088 is not listening; an unrelated Docker client's internal-IP:8088 request is rejected (except upstream `/healthz`); host gateway works; configure a harmless declared feature setting and confirm it persists | Not run |
+| 5 | Discover virtual AI Key | Protect sees the correct fixed LAN IP through UDP discovery; no internal Docker IP advertised | Not run |
+| 6 | Adopt AI Key | Same device becomes adopted; management/certificate mechanisms remain enabled; record MAC and public certificate fingerprint without printing credentials | Not run |
+| 7 | Find Anything | Trigger new known camera events and retrieve them with relevant text/image search; verify database TLS and password sync separately from adoption; unrelated LAN client cannot authenticate to PostgreSQL | Not run |
+| 8 | Prove inference and decode acceleration separately | Run packaged doctor with real service groups; loaded CLIP uses OpenVINO GPU during actual search/indexing; optional AI Port test camera reports active VA-API decode; correlate GPU engines where tools already exist | Not run |
+| 9 | Check Jellyfin under concurrent load | Representative playback/transcode completes without new failures; record latency/resource comparison | Not run |
+| 10 | Check Zoraxy | Existing HTTP/HTTPS routes still work; host ports unchanged | Not run |
+| 11 | Stop/start/restart Keystone through Umbrel | Both child processes shut down within grace period; PostgreSQL recovers cleanly; no abandoned containers | Not run |
+| 12 | Confirm adoption persistence | Same virtual MAC, certificates and adoption state; Find Anything works without re-adoption; configuration/model caches retained | Not run |
+| 13 | Reboot Umbrel in an approved window | Dedicated network persists; auto-start enabled; LAN IP unchanged; other apps recover normally | Not run |
+| 14 | Verify automatic recovery | Dashboard, adopted device and search return; review startup logs/health and GPU providers after reboot | Not run |
+| 15 | Exercise an actual Umbrel update | Save pre-update cold backup and package; update through Umbrel using reviewed package/version; no ad-hoc image pull/recreation | Not run |
+| 16 | Confirm update persistence | Same adoption identity, pins, config bytes/secrets, database contents, optional settings and model caches; no re-adoption | Not run |
+| 17 | Optional Home Assistant test | Explicitly enable caption processing and one notification transport; verify HA trace/payload, secret handling and appropriate transport encryption; return optional features to requested defaults | Not run |
+| 18 | Back up and restore | With approved downtime and no duplicate identity running, restore a cold backup with its matching package; verify original MAC/adoption/search and settings; preserve numeric database ownership | Not run |
+
+A machine reboot is not a Keystone-only action: it interrupts other applications. Do not run that test until authorized. Do not enable face downloads without resolving model rights. Decoding cannot be claimed tested merely because inference works or a capability probe is positive.
+
+## Failure and recovery cases
+
+Perform these against a disposable test copy of data, not the only production database:
+
+- Missing network settings prevent startup with an actionable message, without executing JSON values as shell commands.
+- A wrong LAN route or missing bridge cannot expose the dashboard on the LAN address.
+- Invalid YAML or a writable path outside `/data` leaves the container idle/unhealthy and stoppable.
+- Incomplete PostgreSQL initialization, a non-17 database or corrupt saved identity is refused without automatic deletion, migration or identity regeneration.
+- Rootless service diagnostics agree with actual GPU permissions. CPU fallback works when acceleration is explicitly disabled.
+- A restore preserves `network.json` and Umbrel environment settings. Normal stop/update still works after restoration.
+- After a stopped-app cold backup, restore succeeds. Do not present a backup file's existence as proof of recoverability.
+- Uninstall only a disposable or intentionally retired installation. Confirm data removal behavior, external network retention and explicit, app-scoped network cleanup.
+
+Record failures and exact observed behavior. Umbrel reporting `ready`, Docker reporting `healthy`, an image pull or a login page alone is insufficient to pass this checklist. Do not mark “production accepted” while any applicable row remains untested.

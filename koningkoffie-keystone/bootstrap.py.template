@@ -1,0 +1,258 @@
+"""Umbrel adapter around the unchanged, digest-pinned upstream AIO entrypoint.
+
+No dollar substitutions: Umbrel safely copies this top-level template with
+envsubst. Run as root under tini; upstream drops both application process UIDs.
+"""
+from __future__ import annotations
+
+import dataclasses
+import ipaddress
+import json
+import os
+from pathlib import Path
+import signal
+import socket
+import stat
+import subprocess
+import sys
+import tempfile
+import urllib.request
+
+DATA = Path("/data")
+CONFIG = DATA / "config.yaml"
+DEFAULT = Path("/opt/umbrel-keystone/config-default.yaml")
+ENTRYPOINT = "/app/docker/aio-entrypoint.sh"
+
+
+class ConfigurationError(Exception):
+    """Safe, operator-facing messages without configuration values or secrets."""
+
+
+def ipv4(value: str) -> str:
+    try:
+        address = ipaddress.IPv4Address(value)
+    except ipaddress.AddressValueError:
+        raise ConfigurationError("Check controller_ip and lan_ip in data/network.json.") from None
+    if address.is_loopback or address.is_multicast or address.is_unspecified:
+        raise ConfigurationError("Controller, LAN and gateway addresses must be unicast IPv4.")
+    return str(address)
+
+
+def source_address(destination: str) -> str:
+    # UDP connect chooses a route without transmitting a packet.
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        probe.connect((destination, 9))
+        return str(probe.getsockname()[0])
+
+
+def network_environment(environment: dict[str, str]) -> dict[str, str]:
+    controller = ipv4(environment.get("KEYSTONE_CONTROLLER_HOST", ""))
+    lan = ipv4(environment.get("KEYSTONE_DEVICE_ADVERTISE_IP", ""))
+    gateway = ipv4(environment.get("UMBREL_KEYSTONE_GATEWAY", ""))
+    internal = source_address(gateway)
+    if internal in (lan, "0.0.0.0", "127.0.0.1") or source_address(controller) != lan:
+        raise ConfigurationError("Expected separate Umbrel and LAN routes. Check macvlan, LAN IP and same-VLAN controller settings.")
+    # Verify both addresses belong to this container. Never bind 0.0.0.0.
+    for address in (lan, internal):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            probe.bind((address, 0))
+    return {
+        "KEYSTONE_CONTROLLER_HOST": controller,
+        "KEYSTONE_DEVICE_ADVERTISE_IP": lan,
+        "KEYSTONE_DEVICE_BIND_HOST": lan,
+        "KEYSTONE_DEVICE_MGMT_PORT": "8080",
+        "KEYSTONE_AIPORT_ADVERTISE_IP": lan,
+        "KEYSTONE_AIPORT_BIND_HOST": lan,
+        "KEYSTONE_AIPORT_MGMT_PORT": "443",
+        "KEYSTONE_WEB_ENABLED": "true",
+        "KEYSTONE_WEB_BIND_HOST": internal,
+        "KEYSTONE_WEB_PORT": "8088",
+        "KEYSTONE_WEB_ALLOWED_CLIENTS": gateway + "/32",
+        "KEYSTONE_CONFIG": str(CONFIG),
+        "KEYSTONE_STATE_DIR": str(DATA / "state"),
+        "PGDATA": str(DATA / "postgres"),
+        "KEYSTONE_DEVICE_SYNC_POSTGRES_PASSWORD": "true",
+        "KEYSTONE_DEVICE_POSTGRES_ADMIN_URL": "postgresql:///postgres?host=/run/postgresql",
+    }
+
+
+def seed_config(target: Path = CONFIG, source: Path = DEFAULT) -> None:
+    if target.is_symlink():
+        raise ConfigurationError("config.yaml must be a regular file, not a symlink.")
+    if target.exists():
+        if not target.is_file():
+            raise ConfigurationError("config.yaml is not a regular file.")
+        return
+    # Publish a complete file exclusively. A crash or competing initializer
+    # cannot truncate an operator's file or leave a partial default config.
+    fd, name = tempfile.mkstemp(prefix=".config-", dir=target.parent)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(source.read_bytes())
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(name, 0o640)
+        os.chown(name, 0, 10001)
+        try:
+            os.link(name, target)
+        except FileExistsError:
+            if target.is_symlink() or not target.is_file():
+                raise ConfigurationError("config.yaml changed during initialization.") from None
+    finally:
+        Path(name).unlink(missing_ok=True)
+
+
+def require_persistent_paths(config: object) -> None:
+    # All documented writable model, gallery and compilation paths must remain
+    # in the volume. This catches accidental /state overrides in copied configs.
+    root = DATA.resolve()
+
+    def check(value: object) -> None:
+        if not dataclasses.is_dataclass(value):
+            return
+        for field in dataclasses.fields(value):
+            child = getattr(value, field.name)
+            if child and (field.name.endswith("_dir") or field.name == "state_dir"):
+                if not Path(str(child)).expanduser().resolve().is_relative_to(root):
+                    raise ConfigurationError("Keep state, model, gallery and cache directories beneath /data.")
+            elif dataclasses.is_dataclass(child):
+                check(child)
+
+    check(config)
+
+
+def intel_render_node() -> str:
+    for node in sorted(Path("/dev/dri").glob("renderD*")):
+        vendor = Path("/sys/class/drm") / node.name / "device/vendor"
+        try:
+            if stat.S_ISCHR(node.stat().st_mode) and vendor.read_text().strip() == "0x8086":
+                return str(node)
+        except OSError:
+            continue
+    return ""
+
+
+def prepare() -> None:
+    # Fixed paths and listeners take precedence over user environment overrides.
+    os.environ.update(network_environment(dict(os.environ)))
+    # Both service UIDs need traversal through the bind mount. Keep file listing
+    # private to the Umbrel owner/group; service subdirectories remain 0700.
+    os.chmod(DATA, 0o751)
+    seed_config()
+    load_settings()
+    validate_existing_state()
+    # Correct only config ownership/mode, never recursively chown PostgreSQL.
+    os.chown(CONFIG, 0, 10001)
+    os.chmod(CONFIG, 0o640)
+
+
+def validate_existing_state() -> None:
+    database = DATA / "postgres"
+    if database.is_symlink():
+        raise ConfigurationError("postgres must be a directory in app data, not a symlink.")
+    if database.exists() and any(database.iterdir()):
+        version = database / "PG_VERSION"
+        if not version.is_file() or version.read_text().strip() != "17":
+            raise ConfigurationError("Existing database is incomplete or not PostgreSQL 17. Restore a compatible backup; do not reinitialize it.")
+        if any(not (database / name).is_file() for name in ("postgresql.conf", "server.crt", "server.key")):
+            raise ConfigurationError("Existing database lacks required configuration or TLS files. Restore them from backup; automatic reset is disabled.")
+    for relative in ("state/device-state.json", "state/aiport/device-state.json"):
+        path = DATA / relative
+        if path.exists():
+            try:
+                saved = json.loads(path.read_text())
+                mac = saved["mac"]
+                if not isinstance(mac, str) or len(mac) != 12 or int(mac, 16) < 0 or int(mac[:2], 16) & 1:
+                    raise ValueError
+            except (ValueError, KeyError, TypeError):
+                raise ConfigurationError("Saved device identity is invalid. Restore adoption state from backup; it will not be regenerated.") from None
+
+
+def load_settings() -> None:
+    """Validate settings and resolve environment without modifying user files."""
+    import yaml
+    from keystone.config import load_config
+
+    try:
+        raw = yaml.safe_load(CONFIG.read_text()) or {}
+        acceleration = raw.get("acceleration") or {}
+        configured_node = os.environ.get("KEYSTONE_ACCEL_FFMPEG_DEVICE") or acceleration.get("ffmpeg_device")
+        # Inspect the raw setting before upstream replaces empty with renderD128.
+        if not configured_node:
+            node = intel_render_node()
+            if node:
+                os.environ["KEYSTONE_ACCEL_FFMPEG_DEVICE"] = node
+            elif (os.environ.get("KEYSTONE_ACCEL_FFMPEG_HWACCEL") or acceleration.get("ffmpeg_hwaccel", "auto")) == "auto":
+                os.environ["KEYSTONE_ACCEL_FFMPEG_HWACCEL"] = "none"
+                print("Keystone: no Intel render node identified; video decoding will use CPU. Check GPU permissions and diagnostics.", flush=True)
+        config = load_config(CONFIG)
+    except (ValueError, TypeError, AttributeError, KeyError, yaml.YAMLError):
+        raise ConfigurationError("Invalid config.yaml or feature override. Check the configuration against Keystone 0.1.7; values are omitted to protect secrets.") from None
+    require_persistent_paths(config)
+    if not config.device.enabled or not config.embeddings.enabled or config.embeddings.backend != "clip":
+        raise ConfigurationError("This package requires the AI Key and local CLIP embeddings. Keep device.enabled and embeddings.enabled true, backend clip.")
+    if not config.device.mgmt_use_tls:
+        raise ConfigurationError("AI Key management TLS must remain enabled.")
+    # AIO's PostgreSQL rules read environment, not YAML. Use the same normalized
+    # exact peers for both services, preventing an adoption/search mismatch.
+    for peer in config.controller.trusted_peers:
+        if ipaddress.ip_network(peer).num_addresses != 1:
+            raise ConfigurationError("Use exact controller source IPs (/32 or /128), not subnet-wide trusted peers.")
+    os.environ["KEYSTONE_CONTROLLER_TRUSTED_PEERS"] = ",".join(config.controller.trusted_peers)
+
+
+def doctor() -> None:
+    os.environ.update(network_environment(dict(os.environ)))
+    load_settings()
+    # Match the AIO entrypoint's supplementary device groups. Running doctor
+    # simply as root, or with docker exec --user, would misreport GPU access.
+    groups = {10001}
+    for pattern in ("renderD*", "card*"):
+        for node in Path("/dev/dri").glob(pattern):
+            if stat.S_ISCHR(node.stat().st_mode):
+                groups.add(node.stat().st_gid)
+    os.execvp("setpriv", ["setpriv", "--reuid=10001", "--regid=10001",
+                          "--groups=" + ",".join(str(group) for group in sorted(groups)),
+                          "--", "keystone", "doctor"])
+
+
+def health() -> int:
+    try:
+        host = source_address(ipv4(os.environ.get("UMBREL_KEYSTONE_GATEWAY", "")))
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open("http://" + host + ":8088/healthz", timeout=3) as response:
+            if json.load(response) != {"ok": True}:
+                return 1
+        return subprocess.run(
+            ["pg_isready", "-q", "-h", "/run/postgresql", "-U", "postgres", "-d", "unifi-protect"],
+            timeout=3, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        ).returncode
+    except (OSError, ValueError, ConfigurationError, subprocess.TimeoutExpired):
+        return 1
+
+
+def main() -> None:
+    if sys.argv[1:] == ["health"]:
+        raise SystemExit(health())
+    if sys.argv[1:] == ["doctor"]:
+        try:
+            doctor()
+        except (ConfigurationError, OSError):
+            raise SystemExit("Cannot run diagnostics: check configuration and network bindings.") from None
+    try:
+        prepare()
+    except (ConfigurationError, OSError) as exc:
+        message = str(exc) if isinstance(exc, ConfigurationError) else "Cannot initialize files or network bindings. Check data ownership and Docker network configuration."
+        print("Keystone setup required: " + message, file=sys.stderr, flush=True)
+        print("Keystone is idle; fix configuration and restart from Umbrel. Database and device services have not started.", file=sys.stderr, flush=True)
+        # A misconfiguration must not make unless-stopped loop. Signals still
+        # stop promptly; health stays failed. Never log the full configuration.
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+        signal.signal(signal.SIGINT, lambda *_: sys.exit(0))
+        while True:
+            signal.pause()
+    os.execv(ENTRYPOINT, [ENTRYPOINT])
+
+
+if __name__ == "__main__":
+    main()

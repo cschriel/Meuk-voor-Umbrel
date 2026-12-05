@@ -1,0 +1,59 @@
+# Seeded once. Updates never overwrite /data/config.yaml.
+# Networking and storage paths are enforced by bootstrap.py.
+state_dir: /data/state
+log_level: INFO
+controller:
+  trusted_peers: []
+  auto_pin_tls: true
+device:
+  enabled: true
+  hostname: keystone
+  discovery_enabled: true
+  sync_postgres_password: true
+aiport:
+  enabled: false
+  detector_threads: 2
+  detect_fps: 1.0
+  audio_vad_enabled: false
+  audio_alarms_enabled: false
+vision:
+  provider: disabled
+  base_url: ""
+  max_concurrency: 1
+embeddings:
+  enabled: true
+  backend: clip
+  auto_download: true
+  quantization: fp32
+  threads: 2
+  lazy_text_model: true
+  text_model_idle_unload_seconds: 300
+  retroactive_processing: false
+  retroactive_batch_delay_ms: 200
+acceleration:
+  enabled: true
+  provider: auto
+  openvino_device: AUTO:GPU,CPU
+  openvino_precision: FP16
+  ffmpeg_hwaccel: auto
+  # Empty lets the package choose an accessible Intel node by PCI vendor.
+  ffmpeg_device: ""
+  restart_on_gpu_loss: true
+  gpu_loss_max_restarts: 3
+  gpu_loss_window_minutes: 30
+faces:
+  enabled: false
+  # Obtain appropriate model rights and supply weights before opting in.
+  auto_download: false
+lpr:
+  enabled: false
+enhance:
+  enabled: false
+stt:
+  enabled: false
+notifier:
+  webhook_url: ""
+  mqtt_host: ""
+web:
+  enabled: true
+  port: 8088

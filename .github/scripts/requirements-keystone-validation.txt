@@ -1,0 +1,5 @@
+# Source/configuration validation only; no models, inference engine or VLM.
+PyYAML==6.0.3
+aiohttp==3.14.5
+pillow==13.0.0
+numpy==2.5.5

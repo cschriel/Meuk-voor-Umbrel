@@ -1,0 +1,45 @@
+name: Validate Keystone package
+
+on:
+  pull_request:
+    paths:
+      - 'koningkoffie-keystone/**'
+      - '.github/scripts/*keystone*'
+      - '.github/workflows/validate-keystone.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'koningkoffie-keystone/**'
+      - '.github/scripts/*keystone*'
+      - '.github/workflows/validate-keystone.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Fetch exact upstream source and prepare isolated validators
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/keystone-upstream"
+          git -C "$RUNNER_TEMP/keystone-upstream" remote add origin https://github.com/seeARMS/keystone.git
+          git -C "$RUNNER_TEMP/keystone-upstream" fetch --depth 1 origin 05c5de70e377ec29c6b3874b0ec3a1b478966fbf
+          git -C "$RUNNER_TEMP/keystone-upstream" checkout --detach FETCH_HEAD
+          python3 -m venv "$RUNNER_TEMP/keystone-validation"
+          "$RUNNER_TEMP/keystone-validation/bin/pip" install -r .github/scripts/requirements-keystone-validation.txt
+      - name: Validate package and upstream configuration contract
+        env:
+          KEYSTONE_UPSTREAM_SOURCE: ${{ runner.temp }}/keystone-upstream
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/keystone-validation/bin/python" .github/scripts/validate_keystone.py --check-image
+          "$RUNNER_TEMP/keystone-validation/bin/python" -m unittest discover -s .github/scripts -p test_keystone.py -v
+          git diff --check
+      - name: Record test scope
+        run: |
+          echo 'Static/package tests only. Physical Umbrel, Protect adoption, Intel GPU, browser login, reboot and backup recovery require the acceptance checklist.' >> "$GITHUB_STEP_SUMMARY"

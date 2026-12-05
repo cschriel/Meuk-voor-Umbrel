@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Pure validation, also used by exports.sh. No host inspection or mutation.
+set -euo pipefail
+fail() { echo "Keystone: $*" >&2; exit 1; }
+[[ $# == 1 && -f "$1" && ! -L "$1" ]] || fail "Create a regular data/network.json using the README's preparation procedure."
+config=$(jq -ce '
+  if type == "object" and (keys == ["controller_ip","gateway","lan_ip","parent","subnet"])
+    and (all(.[]; type == "string"))
+    and (.parent | test("^[a-zA-Z0-9_-][a-zA-Z0-9_.:-]{0,14}$"))
+  then . else error("invalid network configuration") end
+' "$1" 2>/dev/null) || fail "network.json must contain only parent, subnet, gateway, lan_ip and controller_ip strings."
+
+ipv4_number() {
+  local address=$1 a b c d octet
+  [[ "$address" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || return 1
+  IFS=. read -r a b c d <<< "$address"
+  for octet in "$a" "$b" "$c" "$d"; do
+    [[ "$octet" == 0 || "$octet" != 0* ]] || return 1
+    (( 10#$octet <= 255 )) || return 1
+  done
+  printf '%s\n' "$(( (10#$a << 24) | (10#$b << 16) | (10#$c << 8) | 10#$d ))"
+}
+subnet=$(jq -r .subnet <<< "$config")
+[[ "$subnet" =~ ^([0-9.]+)/([0-9]{1,2})$ ]] || fail "subnet must be IPv4 CIDR."
+prefix=${BASH_REMATCH[2]}
+[[ "$prefix" != 0* ]] && (( prefix >= 1 && prefix <= 30 )) || fail "subnet prefix must be between 1 and 30."
+network=$(ipv4_number "${subnet%/*}") || fail "Invalid subnet address."
+mask=$(( (0xffffffff << (32-prefix)) & 0xffffffff ))
+(( (network & mask) == network )) || fail "subnet must use its network address."
+broadcast=$(( network | (0xffffffff ^ mask) ))
+for key in gateway lan_ip controller_ip; do
+  value=$(jq -r --arg key "$key" '.[$key]' <<< "$config")
+  number=$(ipv4_number "$value") || fail "$key must be a canonical IPv4 address."
+  (( (number & mask) == network && number != network && number != broadcast )) || fail "$key must be a usable address in subnet. This package targets same-VLAN Protect."
+  (( number >> 24 != 0 && number >> 24 != 127 && number >> 24 < 224 )) || fail "$key must be a unicast LAN address."
+done
+[[ $(jq -r .lan_ip <<< "$config") != $(jq -r .controller_ip <<< "$config") && $(jq -r .lan_ip <<< "$config") != $(jq -r .gateway <<< "$config") ]] || fail "Keystone needs its own LAN IP."
+printf '%s\n' "$config"

@@ -1,0 +1,82 @@
+manifestVersion: 2.0
+id: koningkoffie-keystone
+storage:
+  dataRoot: data
+environment:
+  - name: KEYSTONE_ACCEL_PROVIDER
+    services: [server]
+    default: auto
+    options: [auto, openvino, cpu]
+    note: AI inference provider. CPU does not disable video acceleration; select none separately for software decoding.
+  - name: KEYSTONE_ACCEL_FFMPEG_HWACCEL
+    services: [server]
+    default: auto
+    options: [auto, vaapi, none]
+    note: Video decoding for the optional AI Port. Actual decode and inference acceleration must be verified independently.
+  - name: KEYSTONE_AIPORT_ENABLED
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: Adds a virtual AI Port on Keystone's dedicated LAN IP, TCP 443. Pair and configure cameras in Protect; increases resource use.
+  - name: KEYSTONE_LPR_ENABLED
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: Optional local license plate recognition. Downloads approximately 25 MB of models on first use.
+  - name: KEYSTONE_FACES_ENABLED
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: Requires appropriate InsightFace model rights and separately supplied weights. Automatic face model download is disabled; see README before enabling.
+  - name: KEYSTONE_EMBEDDINGS_QUANTIZATION
+    services: [server]
+    default: fp32
+    options: [fp32, int8]
+    note: fp32 preserves search precision. int8 saves memory with some ranking differences on x86; model files are downloaded once per selection.
+category: automation
+name: Keystone
+version: "0.1.7"
+tagline: Unlock local AI for UniFi Protect
+icon: https://raw.githubusercontent.com/seeARMS/keystone/v0.1.7/docs/images/icon.svg
+description: >-
+  Requires one-time manual network preparation before installation. Read the
+  package guide at https://github.com/cschriel/Meuk-voor-Umbrel/tree/master/koningkoffie-keystone.
+  This package targets Intel x86-64 Umbrel Home on umbrelOS 2.0.1 or later,
+  with UniFi Protect on the same VLAN and an unused dedicated LAN IP.
+
+
+  Keystone brings locally processed AI capabilities to UniFi Protect through
+  a virtual AI Key and optional AI Port. Find Anything searches camera events
+  using natural language. Recognition and smart-home notifications are optional.
+  AI Key and Find Anything are enabled; AI Port, face and plate recognition,
+  speech, audio detection and event descriptions are disabled initially.
+  No Ollama server or external AI service is installed or enabled.
+
+
+  Open the status dashboard through Umbrel with Require Umbrel login enabled.
+  The upstream dashboard is read-only and has no authentication of its own.
+  Configuration, models, the search database and device adoption state persist
+  in the app data directory. Intel inference and video acceleration support CPU
+  fallback and share the GPU with other applications.
+
+
+  Keystone is an unofficial community project, not affiliated with Ubiquiti.
+  Physical Umbrel acceptance testing is required before relying on this package
+  in production. Optional face models require separate licensing consideration.
+releaseNotes: >-
+  Initial package for Keystone 0.1.7 with its official Intel all-in-one image,
+  dedicated LAN networking, authenticated Umbrel dashboard access and persistent
+  adoption state. Upstream release: https://github.com/seeARMS/keystone/releases/tag/v0.1.7.
+developer: seeARMS and Keystone contributors
+website: https://keystone.armstr.ng
+dependencies: []
+permissions: [GPU]
+repo: https://github.com/seeARMS/keystone
+support: https://github.com/cschriel/Meuk-voor-Umbrel/issues
+port: 58088
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: cschriel
+submission: https://github.com/cschriel/Meuk-voor-Umbrel
