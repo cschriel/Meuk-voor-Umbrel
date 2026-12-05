@@ -1,6 +1,6 @@
 # Validation record
 
-Assessment date: 2026-12-05. Package: `koningkoffie-keystone`, package revision 0.1.7.2, Keystone 0.1.7 Intel AIO, source `05c5de70e377ec29c6b3874b0ec3a1b478966fbf`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
+Assessment date: 2026-12-05. Package: `koningkoffie-keystone`, package revision 0.1.7.3, Keystone 0.1.7 Intel AIO, source `05c5de70e377ec29c6b3874b0ec3a1b478966fbf`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
 
 ## Verified from upstream documentation and source
 
@@ -18,7 +18,7 @@ Environment: macOS arm64, isolated Python 3.12 environment and standalone Docker
 
 - Real Docker Compose parsing of fresh, configured, invalid-settings and legacy-external-network models, including Umbrel’s gateway-only shape. Template regeneration preserves simulated native GPU and moved-storage patches.
 - YAML/manifest contract, app identifier, repository manifest-port conflicts, pinned image, explicit amd64 platform, two network paths, mounts, capabilities, required variables and shell/Python template syntax.
-- 33 passing behavioral tests, including localhost HTTP setup/save, CSRF and gateway-peer rejection, legacy preservation, WebSocket/dashboard forwarding, unavailable-backend fallback, atomic network persistence and template transitions.
+- 37 passing behavioral tests, including localhost HTTP setup/save, CSRF and gateway-peer rejection, legacy preservation, WebSocket/dashboard forwarding, unavailable-backend fallback, atomic network persistence and template transitions.
 - Behavioral tests covering same-VLAN input validation, malformed/host/broadcast addresses, shell-injection rejection, moved data root exports, dashboard binding/allowlist enforcement, route rejection, exclusive config seeding, preserved user bytes, symlink rejection, persistent-path enforcement, partial/wrong-major database rejection, corrupt identity rejection, idle/error shutdown and selection of a non-default Intel render node.
 - Additional regressions cover source-bound connection errors/TLS failures, retry-in-place and recovery, atomic report storage, neighbor selection and stale-report rejection. The Compose validator checks the deterministic managed-network MAC.
 - Default settings parsed by Keystone's actual release configuration loader, with every supplied YAML key and upstream environment variable checked against its schema/source.
@@ -35,3 +35,5 @@ Every row of [ACCEPTANCE.md](ACCEPTANCE.md): fresh installation, network/source-
 This revision has not been deployed to Umbrel by the agent. The user’s initial attempt to install 0.1.7 directly from the store failed because the old package required prior network preparation; revision 0.1.7.1 removes that prerequisite. No host was accessed or changed by the agent, and no existing app was modified. Do not describe this package as runtime-tested or production-accepted until those results are recorded.
 
 The operator’s 0.1.7.1 logs show PostgreSQL starts, then Keystone exits while fetching Protect’s control TLS certificate (`No route to host` / timeout). The operator also reports many UniFi clients sharing the selected IP with different MACs. Revision 0.1.7.2 fixes the missing explicit LAN MAC and pre-start connectivity retry; the cause of the original network reachability failure and possible IP conflict still requires on-device evidence. No successful adoption or physical MAC-stability test is claimed.
+
+Revision 0.1.7.3 adds an authenticated, CSRF-protected Docker bridge comparison on the existing setup page. Local tests verify a real loopback TCP success/refusal, fixed controller/port targets, unchanged settings and separation of TCP versus TLS timeout display. The operator reports successful same-LAN ICMP to the stable Keystone MAC and successful TCP 7442 from a Mac to Protect; these do not prove outbound TCP from macvlan works. No Docker executable/daemon is available in this local session, so Docker-path runtime comparison remains for the operator.

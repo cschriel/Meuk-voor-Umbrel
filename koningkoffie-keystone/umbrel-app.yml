@@ -35,7 +35,7 @@ environment:
     note: fp32 preserves search precision. int8 saves memory with some ranking differences on x86; model files are downloaded once per selection.
 category: automation
 name: Keystone
-version: "0.1.7.2"
+version: "0.1.7.3"
 tagline: Unlock local AI for UniFi Protect
 icon: https://raw.githubusercontent.com/seeARMS/keystone/v0.1.7/docs/images/icon.svg
 description: >-
@@ -65,11 +65,11 @@ description: >-
   Physical Umbrel acceptance testing is required before relying on this package
   in production. Optional face models require separate licensing consideration.
 releaseNotes: >-
-  Packaging revision 0.1.7.2 fixes LAN MAC-address stability and waits for Protect
-  connectivity before starting the upstream services. Failed startup connections
-  retry inside the existing container instead of repeatedly restarting PostgreSQL.
-  The setup page shows connection results from Keystone's LAN IP.
-  Upstream remains 0.1.7; existing configuration and adoption state are preserved.
+  Packaging revision 0.1.7.3 adds a Compare Docker networks button to setup.
+  It tests the configured controller through Umbrel's ordinary Docker bridge
+  alongside the latest Keystone LAN results, without changing networking.
+  TLS timeouts are now distinguished from TCP connection timeouts in the UI.
+  Upstream remains 0.1.7; configuration and adoption state are preserved.
 
 developer: seeARMS and Keystone contributors
 website: https://keystone.armstr.ng

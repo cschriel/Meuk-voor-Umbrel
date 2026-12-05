@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 import warnings
+from unittest.mock import AsyncMock, patch
 
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
@@ -93,6 +94,12 @@ class SetupValidationTests(unittest.TestCase):
             self.assertIsNone(setup.read_network_status(INFO, data))
 
 
+    def test_tls_timeout_does_not_claim_tcp_connection_failed(self):
+        report = {'controller_ip': NETWORK['controller_ip'], 'lan_ip': NETWORK['lan_ip'],
+                  'checks': [{'port': 7442, 'tcp_connected': True, 'result': 'timeout'}]}
+        self.assertIn('TCP connected; TLS timed out', setup.network_status_html(report))
+
+
     def test_html_escapes_saved_values(self):
         result = setup.page(INFO, {**NETWORK, 'controller_ip': '"><script>alert(1)</script>'}, 'nonce')
         self.assertNotIn('"><script>alert(1)', result)
@@ -131,6 +138,46 @@ class SetupHTTPTests(unittest.IsolatedAsyncioTestCase):
             response = await self.client.post('/umbrel-setup/save', json=FORM, headers=headers)
             self.assertEqual(response.status, 403)
             self.assertFalse((self.data / 'network.json').exists())
+
+    async def test_comparison_requires_csrf_and_active_configuration(self):
+        response = await self.client.post('/umbrel-setup/compare')
+        self.assertEqual(response.status, 403)
+        response = await self.client.post('/umbrel-setup/compare', headers={'X-Setup-Token': self.app['token']})
+        self.assertEqual(response.status, 409)
+
+    async def test_comparison_only_probes_active_controller_and_never_changes_settings(self):
+        app = setup.create_app({**INFO, 'configured': True, 'network': NETWORK}, '127.0.0.1', self.data)
+        client = TestClient(TestServer(app))
+        await client.start_server()
+        original = json.dumps(NETWORK)
+        (self.data / 'network.json').write_text(original)
+        try:
+            with patch.object(setup, 'bridge_probe', new_callable=AsyncMock) as probe:
+                probe.side_effect = [{'port': 443, 'tcp_connected': True, 'result': 'connected', 'source_ip': '10.21.0.20'},
+                                     {'port': 7442, 'tcp_connected': True, 'result': 'connected', 'source_ip': '10.21.0.20'}]
+                response = await client.post('/umbrel-setup/compare', json={'host': '198.51.100.55', 'port': 22}, headers={'X-Setup-Token': app['token']})
+                self.assertEqual(response.status, 200)
+                report = await response.json()
+                self.assertIn('Docker bridge TCP check', report['summary'])
+                self.assertEqual([call.args for call in probe.await_args_list], [(NETWORK['controller_ip'], 443), (NETWORK['controller_ip'], 7442)])
+            self.assertEqual((self.data / 'network.json').read_text(), original)
+        finally:
+            await client.close()
+
+    async def test_bridge_probe_opens_real_tcp_and_reports_refusal(self):
+        server = TestServer(web.Application())
+        await server.start_server()
+        port = server.port
+        try:
+            result = await setup.bridge_probe('127.0.0.1', port)
+            self.assertTrue(result['tcp_connected'])
+            self.assertEqual(result['source_ip'], '127.0.0.1')
+        finally:
+            await server.close()
+        result = await setup.bridge_probe('127.0.0.1', port)
+        self.assertFalse(result['tcp_connected'])
+        self.assertEqual(result['result'], 'refused')
+
 
     async def test_unrelated_container_cannot_spoof_gateway(self):
         other = TestClient(TestServer(setup.create_app(INFO, '10.21.0.1', self.data)))

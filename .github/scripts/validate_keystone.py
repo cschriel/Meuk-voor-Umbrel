@@ -65,7 +65,7 @@ def main():
     require(manifest["storage"] == {"dataRoot": "data"}, "Movable persistent data root missing")
     require(manifest["permissions"] == ["GPU"], "Native GPU permission missing")
     require(manifest["dependencies"] == [], "Unexpected required app dependency")
-    require(manifest["version"] == "0.1.7.2", "Unexpected package version")
+    require(manifest["version"] == "0.1.7.3", "Unexpected package version")
     for key in ["name", "tagline", "description", "developer", "website", "repo", "support", "icon", "submitter", "submission"]:
         require(isinstance(manifest.get(key), str) and manifest[key], "Missing manifest field: " + key)
     port = manifest["port"]

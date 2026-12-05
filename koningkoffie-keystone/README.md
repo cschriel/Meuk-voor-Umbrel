@@ -10,7 +10,7 @@ Keystone is an unofficial community project, not affiliated with, endorsed by or
 
 ## Architecture
 
-Package revision **0.1.7.2** reuses the official upstream image for two containers: `server` runs Keystone and PostgreSQL 17/pgvector with the upstream supervisor; `setup` runs a small setup page and dashboard proxy using Python/aiohttp already present in that image. No custom image is built:
+Package revision **0.1.7.3** reuses the official upstream image for two containers: `server` runs Keystone and PostgreSQL 17/pgvector with the upstream supervisor; `setup` runs a small setup page and dashboard proxy using Python/aiohttp already present in that image. No custom image is built:
 
 ```text
 ghcr.io/seearms/keystone-aio:0.1.7-intel@sha256:a985aa20a860e13b7f899f2434e282aee92fcf54a63f0da08ccca199760cc4e4
@@ -46,7 +46,7 @@ Host networking would conflict with existing listeners; bridge-only publishing d
 
 ## Install and configure
 
-1. Refresh the **Koning Koffie** community store and install **Keystone 0.1.7.2**. If the earlier installation failed before setup, refresh the store and retry; no network cleanup or SSH preparation is needed.
+1. Refresh the **Koning Koffie** community store and install **Keystone 0.1.7.3**. If the earlier installation failed before setup, refresh the store and retry; no network cleanup or SSH preparation is needed.
 2. Open Keystone from the Umbrel home screen. Keep **Require Umbrel login** enabled. Before configuration, only the setup page runs; the backend waits without initializing PostgreSQL, device identity or model downloads.
 3. Select the detected wired LAN. The package reads existing host IPv4 addresses and default routes to fill in the interface, subnet and gateway. It never creates a VLAN, changes an interface, changes the host firewall or alters another app’s network.
 4. Enter the UDM Pro’s **Protect IP** and a distinct **unused Keystone IP** on that LAN. Choose an address outside DHCP allocation or already excluded. Verify existing assignments in your network’s client/IP records; a failed ping does not prove availability. The virtual AI Key MAC is not Docker’s Ethernet MAC, so a DHCP reservation for that identity does not allocate this address.
@@ -63,7 +63,9 @@ Managed LAN attachments use a fixed, locally administered MAC derived from the s
 
 Before starting PostgreSQL/Keystone, the adapter checks Protect's configured control port (normally TCP 7442), including its TLS handshake, from the container's configured LAN IP. On failure it checks TCP 443 as an additional diagnostic, writes `network-status.json`, and retries in the same process after 15 seconds. The setup page displays the result and the controller's ARP neighbor state when available. It does not scan the LAN, change trust pins, bypass upstream authentication, or send credentials. These are timestamped startup measurements, not continuous monitoring. A successful probe is not proof of adoption, GPU operation or Find Anything.
 
-If you see many UniFi clients for Keystone's IP, stop the old app version through Umbrel, update to 0.1.7.2, and open `/umbrel-setup` after starting it. Confirm the current client uses the fixed MAC. If Protect remains unreachable, use the displayed connection/neighbor results to investigate an IP conflict, filtering or controller availability; the package does not automatically change UniFi policies or remove client entries. A configured backend waiting for connectivity is intentionally unhealthy until its real services start.
+If you see many UniFi clients for Keystone's IP, stop the old app version through Umbrel, update to 0.1.7.3, and open `/umbrel-setup` after starting it. Confirm the current client uses the fixed MAC. If Protect remains unreachable, use the displayed connection/neighbor results to investigate an IP conflict, filtering or controller availability; the package does not automatically change UniFi policies or remove client entries. A configured backend waiting for connectivity is intentionally unhealthy until its real services start.
+
+The **Compare Docker networks** button on `/umbrel-setup` performs plain TCP checks to the active controller on 443 and 7442 from the setup container, which uses only Umbrel’s normal bridge. It displays those results alongside the latest timestamped server/macvlan startup report. It neither changes network configuration nor accepts arbitrary target addresses/ports. Bridge success with macvlan failure narrows the issue to the macvlan/source-IP path, but does not distinguish Docker/NIC behavior from source-specific filtering or stale gateway neighbor state. The two measurements are not simultaneous. The UI distinguishes TCP-established/TLS-timeout from a TCP-connect timeout.
 
 Existing installations created with the earlier manual helper keep their external network and saved five-field `network.json`; no automatic migration or network deletion is attempted. Their setup page explains this legacy mode. Fresh browser setup writes `managed: true` and uses the app-owned network. The original external network’s lifecycle remains the operator’s responsibility only for those legacy installations.
 
@@ -208,7 +210,7 @@ Use Umbrel's Start, Stop, Restart and Update controls. Umbrel autostarts enabled
 
 | Symptom | Check |
 |---|---|
-| Install fails before containers start | Confirm package 0.1.7.2, amd64, image download, free host UI port and the actual Umbrel app logs; no pre-created network is required |
+| Install fails before containers start | Confirm package 0.1.7.3, amd64, image download, free host UI port and the actual Umbrel app logs; no pre-created network is required |
 | Settings saved but setup still appears | Restart the app from Umbrel to apply the saved network settings |
 | Restart fails creating a network | Inspect the actual Compose error in Umbrel logs; check for overlapping Docker IPAM pools or unavailable parent interfaces; never prune unrelated networks |
 | Setup-required / unhealthy | Logs identify route, YAML, ownership, database or saved-identity problem; fix and restart in Umbrel |

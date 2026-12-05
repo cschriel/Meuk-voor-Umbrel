@@ -6,6 +6,8 @@ Umbrel envsubst must leave this file untouched: avoid dollar characters.
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
+import errno
 import hmac
 import html
 import ipaddress
@@ -125,7 +127,7 @@ label {display:block;margin:20px 0 6px;font-weight:600} input,select,button {fon
 input:not([type=checkbox]),select {display:block;width:100%;padding:12px;border:1px solid #546574;border-radius:9px;background:#101820;color:inherit}
 .check {display:flex;align-items:flex-start;gap:12px;font-size:14px;font-weight:400}.check input {margin-top:7px;flex-shrink:0}
 button,.button {display:inline-block;background:#b9edce;color:#10271b;border:0;border-radius:9px;padding:12px 20px;font-weight:650;cursor:pointer;text-decoration:none}
-button:disabled {opacity:.5;cursor:wait} a {color:#b9edce} #message {white-space:pre-line} .error {color:#ffb6ac}
+button:disabled {opacity:.5;cursor:wait} a {color:#b9edce} #message,#comparison {white-space:pre-line} .error {color:#ffb6ac}
 .notice {border-left:3px solid #b9edce;padding-left:16px} code {overflow-wrap:anywhere}
 '''
 SCRIPT = '''
@@ -150,6 +152,21 @@ if (form) form.addEventListener('submit', async function(event) {
     message.textContent = 'Could not save. Reopen Keystone from Umbrel and try again.';
     message.className = 'error';
   } finally { button.disabled = false; }
+});
+const compare = document.getElementById('compare-networks');
+if (compare) compare.addEventListener('click', async function() {
+  const output = document.getElementById('comparison');
+  compare.disabled = true;
+  output.textContent = 'Testing the configured controller through the Docker bridge…';
+  try {
+    const response = await fetch('/umbrel-setup/compare', {
+      method: 'POST', headers: {'X-Setup-Token': compare.dataset.token}
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || 'Comparison failed. Reopen setup and retry.');
+    output.textContent = result.summary;
+  } catch (error) { output.textContent = error.message; }
+  finally { compare.disabled = false; }
 });
 '''
 
@@ -183,7 +200,8 @@ def network_status_html(report):
     for check in report['checks']:
         if not isinstance(check, dict):
             continue
-        content += '<li>TCP ' + escape(check.get('port', '')) + ': ' + escape(labels.get(check.get('result'), 'Unknown')) + '</li>'
+        label = 'TCP connected; TLS timed out' if check.get('result') == 'timeout' and check.get('tcp_connected') else labels.get(check.get('result'), 'Unknown')
+        content += '<li>TCP ' + escape(check.get('port', '')) + ': ' + escape(label) + '</li>'
     content += '</ul>'
     neighbor = report.get('neighbor')
     if isinstance(neighbor, dict) and neighbor.get('resolved') is not None:
@@ -202,6 +220,8 @@ def page(info, saved, token, message='', diagnostics=None):
     pending = bool(saved) and (saved != info.get('network') or (not active and not info.get('error')))
     legacy = legacy_network(saved)
     content = network_status_html(diagnostics)
+    if active:
+        content += '<h2>Compare Docker networks</h2><p>Test TCP from the setup container on Umbrel’s normal bridge and compare it with the latest Keystone LAN results. This does not change networking or settings.</p><button id="compare-networks" type="button" data-token="' + escape(token) + '">Compare Docker networks</button><p id="comparison" role="status" aria-live="polite"></p>'
     if message or info.get('error'):
         content += '<p class="error">' + escape(message or info['error']) + '</p>'
     if pending:
@@ -255,12 +275,16 @@ async def show_setup(request, message=''):
     return web.Response(text=page(request.app['info'], saved, request.app['token'], message, read_network_status(request.app['info'], request.app['data'])), content_type='text/html', headers={'Cache-Control': 'no-store'})
 
 
-async def save(request):
+def require_setup_token(request):
     origin = request.headers.get('Origin')
     if origin and urlsplit(origin).netloc != request.host:
         raise web.HTTPForbidden(text='Cross-origin setup requests are not allowed.')
     if not hmac.compare_digest(request.headers.get('X-Setup-Token', '').encode(), request.app['token'].encode()):
         raise web.HTTPForbidden(text='Reopen setup before saving.')
+
+
+async def save(request):
+    require_setup_token(request)
     if request.content_type != 'application/json':
         raise web.HTTPBadRequest(text='JSON is required.')
     try:
@@ -278,6 +302,63 @@ async def save(request):
     except OSError:
         return web.json_response({'message': 'Could not save network settings. Check available app storage in Umbrel.'}, status=500)
     return web.json_response({'message': 'Settings saved. Restart Keystone from its menu on the Umbrel home screen, then open it again. No SSH commands are needed.'})
+
+
+async def bridge_probe(host, port):
+    """Plain TCP, same fixed destination as the active Keystone configuration."""
+    writer = None
+    result = {'port': port, 'tcp_connected': False, 'source_ip': None}
+    try:
+        _, writer = await asyncio.wait_for(asyncio.open_connection(host, port, family=socket.AF_INET), timeout=3)
+        result.update(tcp_connected=True, result='connected', source_ip=writer.get_extra_info('sockname')[0])
+    except TimeoutError:
+        result['result'] = 'timeout'
+    except OSError as exc:
+        result['result'] = {errno.ECONNREFUSED: 'refused', errno.EHOSTUNREACH: 'unreachable',
+                            errno.ENETUNREACH: 'unreachable'}.get(exc.errno, 'connection_error')
+    finally:
+        if writer is not None:
+            writer.close()
+            try:
+                await asyncio.wait_for(writer.wait_closed(), timeout=1)
+            except (OSError, TimeoutError):
+                pass
+    return result
+
+
+def comparison_summary(host, bridge, lan, checked_at):
+    lines = ['Destination: ' + host, 'Docker bridge TCP check: ' + checked_at]
+    for check in bridge:
+        lines.append('TCP ' + str(check['port']) + ': ' + check['result'] +
+                     (' (container source ' + check['source_ip'] + ')' if check.get('source_ip') else ''))
+    lines.append('Keystone LAN: latest startup check, not a simultaneous measurement')
+    if lan:
+        lines.append('Checked: ' + str(lan.get('checked_at', 'unknown')))
+        for check in lan['checks']:
+            if isinstance(check, dict):
+                transport = 'connected' if check.get('tcp_connected') else str(check.get('result', 'unknown'))
+                lines.append('TCP ' + str(check.get('port', '')) + ': ' + transport + ' (full probe: ' + str(check.get('result', 'unknown')) + ')')
+    else:
+        lines.append('No matching startup report yet. Wait and compare again.')
+    lines.append('Bridge success with LAN failure narrows this to the macvlan/source-IP path; it does not by itself distinguish Docker from source-specific network filtering.')
+    return '\n'.join(lines)
+
+
+async def compare_networks(request):
+    require_setup_token(request)
+    info = request.app['info']
+    if not info.get('configured'):
+        return web.json_response({'message': 'Complete setup and restart Keystone first.'}, status=409)
+    if request.app['compare_lock'].locked():
+        return web.json_response({'message': 'A comparison is already running. Try again shortly.'}, status=429)
+    # No client-supplied host/port: this cannot be used as an arbitrary scanner.
+    host = str(ipaddress.IPv4Address(info['network']['controller_ip']))
+    async with request.app['compare_lock']:
+        checks = await asyncio.gather(bridge_probe(host, 443), bridge_probe(host, 7442))
+        lan = read_network_status(info, request.app['data'])
+        checked_at = datetime.now(timezone.utc).isoformat()
+        return web.json_response({'summary': comparison_summary(host, checks, lan, checked_at),
+                                  'bridge_checks': checks, 'lan_report': lan, 'checked_at': checked_at})
 
 
 async def dashboard(request):
@@ -327,10 +408,11 @@ async def sessions(app):
 
 def create_app(info, gateway, data=DATA, backend=BACKEND):
     app = web.Application(middlewares=[gateway_only], client_max_size=8192)
-    app.update(info=info, gateway=gateway, data=data, backend=backend, token=secrets.token_urlsafe(32))
+    app.update(info=info, gateway=gateway, data=data, backend=backend, token=secrets.token_urlsafe(32), compare_lock=asyncio.Lock())
     app.cleanup_ctx.append(sessions)
     app.router.add_get(PREFIX, show_setup)
     app.router.add_post(PREFIX + '/save', save)
+    app.router.add_post(PREFIX + '/compare', compare_networks)
     app.router.add_get(PREFIX + '/health', lambda request: web.Response(text='ok'))
     app.router.add_route('*', '/{path:.*}', dashboard)
     return app
