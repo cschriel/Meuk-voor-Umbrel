@@ -16,10 +16,10 @@ Status: **NOT RUN**. This checklist must be completed on the actual Intel N150 U
 
 | # | Test | Required evidence | Result |
 |---|---|---|---|
-| 1 | Prepare the external network, then install from the community store | Correct manifest/icon, no changed existing networks/interfaces/firewall, no host port collision; image digest and amd64 verified | Not run |
-| 2 | Start and allow initialization | PostgreSQL and Keystone run under separate non-root UIDs; container healthy after models finish; no restart loop; data stays within the configured data root | Not run |
+| 1 | Install directly from the community store without preparation | Setup page opens before configuration; no LAN network or database created yet; no changed existing networks/interfaces/firewall; image digest and amd64 verified | Not run |
+| 2 | Save network settings in the browser, restart from Umbrel and allow initialization | App-owned macvlan is created with the selected IP; PostgreSQL and Keystone run under separate non-root UIDs; container healthy after models finish; no restart loop; data stays within the configured data root | Not run |
 | 3 | Open from Umbrel over HTTP and HTTPS | Dashboard loads from home screen; unauthenticated browser must authenticate; no API whitelist; `Require Umbrel login` remains on | Not run |
-| 4 | Verify isolation and first-run settings | LAN-IP:8088 is not listening; an unrelated Docker client's internal-IP:8088 request is rejected (except upstream `/healthz`); host gateway works; configure a harmless declared feature setting and confirm it persists | Not run |
+| 4 | Verify isolation and first-run settings | LAN-IP:8088 is not listening; an unrelated Docker client's internal-IP:8088 request is rejected (except upstream `/healthz`); gateway reaches setup and setup reaches the upstream dashboard; configure a harmless declared feature setting and confirm it persists | Not run |
 | 5 | Discover virtual AI Key | Protect sees the correct fixed LAN IP through UDP discovery; no internal Docker IP advertised | Not run |
 | 6 | Adopt AI Key | Same device becomes adopted; management/certificate mechanisms remain enabled; record MAC and public certificate fingerprint without printing credentials | Not run |
 | 7 | Find Anything | Trigger new known camera events and retrieve them with relevant text/image search; verify database TLS and password sync separately from adoption; unrelated LAN client cannot authenticate to PostgreSQL | Not run |
@@ -28,7 +28,7 @@ Status: **NOT RUN**. This checklist must be completed on the actual Intel N150 U
 | 10 | Check Zoraxy | Existing HTTP/HTTPS routes still work; host ports unchanged | Not run |
 | 11 | Stop/start/restart Keystone through Umbrel | Both child processes shut down within grace period; PostgreSQL recovers cleanly; no abandoned containers | Not run |
 | 12 | Confirm adoption persistence | Same virtual MAC, certificates and adoption state; Find Anything works without re-adoption; configuration/model caches retained | Not run |
-| 13 | Reboot Umbrel in an approved window | Dedicated network persists; auto-start enabled; LAN IP unchanged; other apps recover normally | Not run |
+| 13 | Reboot Umbrel in an approved window | Dedicated network is recreated automatically as needed; auto-start enabled; LAN IP unchanged; other apps recover normally | Not run |
 | 14 | Verify automatic recovery | Dashboard, adopted device and search return; review startup logs/health and GPU providers after reboot | Not run |
 | 15 | Exercise an actual Umbrel update | Save pre-update cold backup and package; update through Umbrel using reviewed package/version; no ad-hoc image pull/recreation | Not run |
 | 16 | Confirm update persistence | Same adoption identity, pins, config bytes/secrets, database contents, optional settings and model caches; no re-adoption | Not run |
@@ -41,13 +41,15 @@ A machine reboot is not a Keystone-only action: it interrupts other applications
 
 Perform these against a disposable test copy of data, not the only production database:
 
-- Missing network settings prevent startup with an actionable message, without executing JSON values as shell commands.
+- Missing or invalid network settings open the setup page, without executing JSON values as shell commands; saving and restarting creates the app-owned network.
 - A wrong LAN route or missing bridge cannot expose the dashboard on the LAN address.
 - Invalid YAML or a writable path outside `/data` leaves the container idle/unhealthy and stoppable.
 - Incomplete PostgreSQL initialization, a non-17 database or corrupt saved identity is refused without automatic deletion, migration or identity regeneration.
 - Rootless service diagnostics agree with actual GPU permissions. CPU fallback works when acceleration is explicitly disabled.
 - A restore preserves `network.json` and Umbrel environment settings. Normal stop/update still works after restoration.
 - After a stopped-app cold backup, restore succeeds. Do not present a backup file's existence as proof of recoverability.
-- Uninstall only a disposable or intentionally retired installation. Confirm data removal behavior, external network retention and explicit, app-scoped network cleanup.
+- Uninstall only a disposable or intentionally retired installation. Confirm data removal behavior, automatic app-owned network removal; legacy external networks must remain untouched.
 
 Record failures and exact observed behavior. Umbrel reporting `ready`, Docker reporting `healthy`, an image pull or a login page alone is insufficient to pass this checklist. Do not mark “production accepted” while any applicable row remains untested.
+
+Additional setup checks: reject host/occupied/DHCP addresses appropriately (availability requires operator confirmation); save a correction and restart; verify selected IP and adoption state after reboot/update; verify moved app storage; ensure login and CSRF protections remain effective.

@@ -1,7 +1,0 @@
-{
-  "parent": "REPLACE_WITH_EXISTING_INTERFACE",
-  "subnet": "192.0.2.0/24",
-  "gateway": "192.0.2.1",
-  "lan_ip": "192.0.2.60",
-  "controller_ip": "192.0.2.10"
-}

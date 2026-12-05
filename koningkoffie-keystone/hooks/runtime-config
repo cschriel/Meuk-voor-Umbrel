@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Read-only: missing configuration is a normal first install, not an error.
+set -euo pipefail
+helper_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# Keep link-layer metadata: ip -4 addr omits link_type on Linux.
+addresses=$(ip -j addr show 2>/dev/null) || addresses='[]'
+routes=$(ip -j -4 route show default 2>/dev/null) || routes='[]'
+host=$(jq -cn --argjson addresses "$addresses" --argjson routes "$routes" '
+  def number: split(".") | map(tonumber) | reduce .[] as $n (0; . * 256 + $n);
+  def cidr($prefix): (number / pow(2; 32-$prefix) | floor) * pow(2; 32-$prefix)
+    | . as $n | [24,16,8,0] | map((($n / pow(2;.)) | floor) % 256 | tostring)
+    | join(".") + "/" + ($prefix | tostring);
+  {addresses: [$addresses[].addr_info[]? | select(.family == "inet") | .local],
+   interfaces: [ $routes[] | select(.gateway and .dev) as $r
+     | $addresses[] | select(.ifname == $r.dev and .link_type == "ether")
+     | . as $a | .addr_info[]? | select(.family == "inet" and .prefixlen > 0 and .prefixlen < 31)
+     | .prefixlen as $prefix | {parent: $a.ifname, subnet: (.local | cidr($prefix)), gateway: $r.gateway, host_ip: .local} ] | unique_by(.parent,.subnet,.gateway)}')
+config=null
+error=''
+if [[ -e "$1" || -L "$1" ]]; then
+  if ! config=$(bash "$helper_dir/network-config" "$1" 2>/dev/null); then
+    config=null
+    error='Saved network settings are invalid. Open setup to correct them; existing application data is preserved.'
+  fi
+fi
+configured=false
+if [[ "$config" != null ]]; then
+  if jq -e --argjson config "$config" '
+    any(.interfaces[]; .parent == $config.parent and .subnet == $config.subnet and .gateway == $config.gateway)
+    and ((.addresses | index($config.lan_ip)) == null)
+  ' <<< "$host" >/dev/null; then
+    configured=true
+  else
+    error='The saved LAN does not match an existing host interface, or Keystone’s IP belongs to Umbrel. Open setup to correct it.'
+  fi
+fi
+jq -cn --argjson host "$host" --argjson network "$config" --argjson configured "$configured" --arg error "$error" '
+  {info: {host: $host, network: $network, configured: $configured, error: $error},
+   definition: {networks: (if $configured then {keystone_lan:
+     (if $network.managed == true then {
+       driver: "macvlan", driver_opts: {parent: $network.parent, macvlan_mode: "bridge"},
+       ipam: {config: [{subnet: $network.subnet, gateway: $network.gateway, ip_range: ($network.lan_ip + "/32")}]}}
+      else {external: true, name: "koningkoffie-keystone-lan"} end)} else {} end)},
+   attachment: {services: {attachment: {networks: ({default: {}} +
+     (if $configured then {keystone_lan: {ipv4_address: $network.lan_ip}} else {} end))}}}}
+'

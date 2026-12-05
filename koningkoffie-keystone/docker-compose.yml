@@ -1,49 +1,93 @@
+# Compose owns the dedicated network; no host preparation or Docker socket.
 services:
   app_proxy:
     environment:
-      APP_HOST: koningkoffie-keystone_server_1
+      APP_HOST: koningkoffie-keystone_setup_1
       APP_PORT: 8088
-
   server:
     image: ghcr.io/seearms/keystone-aio:0.1.7-intel@sha256:a985aa20a860e13b7f899f2434e282aee92fcf54a63f0da08ccca199760cc4e4
     platform: linux/amd64
-    # Upstream supervises two processes and can exit zero when either stops.
-    # Umbrel stops/removes the container on application stop and at shutdown.
     restart: unless-stopped
     stop_grace_period: 2m
-    # Upstream needs root only for ownership and dropping to postgres/keystone.
-    # No NET_ADMIN, SYS_ADMIN, Docker socket, host networking, or privileged mode.
-    cap_drop: [ALL]
-    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, KILL, NET_BIND_SERVICE]
-    entrypoint: [tini, --, python3, /opt/umbrel-keystone/bootstrap.py]
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETUID
+    - SETGID
+    - KILL
+    - NET_BIND_SERVICE
+    entrypoint:
+    - tini
+    - --
+    - python3
+    - /opt/umbrel-keystone/bootstrap.py
     environment:
-      KEYSTONE_CONTROLLER_HOST: ${APP_KONINGKOFFIE_KEYSTONE_CONTROLLER_IP:?Prepare data/network.json using the Keystone README}
-      KEYSTONE_DEVICE_ADVERTISE_IP: ${APP_KONINGKOFFIE_KEYSTONE_LAN_IP:?Prepare data/network.json using the Keystone README}
+      KEYSTONE_CONTROLLER_HOST: ${APP_KONINGKOFFIE_KEYSTONE_CONTROLLER_IP:-}
+      KEYSTONE_DEVICE_ADVERTISE_IP: ${APP_KONINGKOFFIE_KEYSTONE_LAN_IP:-}
       UMBREL_KEYSTONE_GATEWAY: ${GATEWAY_IP:?Umbrel gateway is required}
-      # Required by the published AIO image. Also enforced by bootstrap.
       KEYSTONE_CONFIG: /data/config.yaml
       KEYSTONE_STATE_DIR: /data/state
       PGDATA: /data/postgres
       TZ: Europe/Amsterdam
+      UMBREL_KEYSTONE_CONFIGURED: ${APP_KONINGKOFFIE_KEYSTONE_CONFIGURED:-false}
+      UMBREL_KEYSTONE_WEB_PROXY: koningkoffie-keystone_setup_1
     volumes:
-      - ${APP_DATA_DIR}/data:/data
-      - ${APP_DATA_DIR}/bootstrap.py:/opt/umbrel-keystone/bootstrap.py:ro
-      - ${APP_DATA_DIR}/config-default.yaml:/opt/umbrel-keystone/config-default.yaml:ro
-    # GPU access is injected by Umbrel 2.0.1 via manifest permissions: [GPU].
-    # Its installer removes legacy hand-written /dev/dri mappings.
-    networks:
-      default: {}
-      keystone_lan:
-        ipv4_address: ${APP_KONINGKOFFIE_KEYSTONE_LAN_IP:?Prepare data/network.json}
+    - ${APP_DATA_DIR}/data:/data
+    - ${APP_DATA_DIR}/bootstrap.py:/opt/umbrel-keystone/bootstrap.py:ro
+    - ${APP_DATA_DIR}/config-default.yaml:/opt/umbrel-keystone/config-default.yaml:ro
     healthcheck:
-      test: [CMD, python3, /opt/umbrel-keystone/bootstrap.py, health]
+      test:
+      - CMD
+      - python3
+      - /opt/umbrel-keystone/bootstrap.py
+      - health
       interval: 30s
       timeout: 10s
       start_period: 15m
       retries: 5
-
-networks:
-  # Created explicitly by the operator. App lifecycle never changes host networking.
-  keystone_lan:
-    external: true
-    name: koningkoffie-keystone-lan
+    extends:
+      file: ${APP_DATA_DIR}/network-service.yml
+      service: attachment
+    depends_on:
+      setup:
+        condition: service_started
+  setup:
+    image: ghcr.io/seearms/keystone-aio:0.1.7-intel@sha256:a985aa20a860e13b7f899f2434e282aee92fcf54a63f0da08ccca199760cc4e4
+    platform: linux/amd64
+    user: 1000:1000
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+    - ALL
+    # Upstream Python carries cap_net_bind_service=ep. Keep it in the
+    # bounding set so exec is allowed; no-new-privileges prevents escalation.
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+    - no-new-privileges:true
+    entrypoint:
+    - tini
+    - --
+    - python3
+    - /opt/umbrel-keystone/setup.py
+    environment:
+      UMBREL_KEYSTONE_GATEWAY: ${GATEWAY_IP:?Umbrel gateway is required}
+    volumes:
+    - ${APP_DATA_DIR}/data:/data
+    - ${APP_DATA_DIR}/setup.py:/opt/umbrel-keystone/setup.py:ro
+    - ${APP_DATA_DIR}/runtime-info.json:/opt/umbrel-keystone/runtime-info.json:ro
+    networks:
+      default: {}
+    healthcheck:
+      test:
+      - CMD
+      - python3
+      - /opt/umbrel-keystone/setup.py
+      - health
+      interval: 30s
+      timeout: 5s
+      retries: 3
+include:
+- ${APP_DATA_DIR}/network-definition.yml

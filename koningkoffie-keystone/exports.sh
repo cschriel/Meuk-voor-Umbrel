@@ -1,8 +1,9 @@
-# Read data as JSON, never source operator input as shell code. This also follows
-# Umbrel's movable data root. No Docker commands or writes run during exports.
-keystone_network_json="$(bash "${EXPORTS_APP_DIR}/hooks/network-config" "${EXPORTS_APP_DATA_DIR}/network.json")" || return 1
-export APP_KONINGKOFFIE_KEYSTONE_LAN_IP
-export APP_KONINGKOFFIE_KEYSTONE_CONTROLLER_IP
-APP_KONINGKOFFIE_KEYSTONE_LAN_IP="$(printf '%s' "$keystone_network_json" | jq -er .lan_ip)" || return 1
-APP_KONINGKOFFIE_KEYSTONE_CONTROLLER_IP="$(printf '%s' "$keystone_network_json" | jq -er .controller_ip)" || return 1
-unset keystone_network_json
+# Read-only host inspection and JSON validation. Never execute saved input.
+keystone_runtime="$(bash "${EXPORTS_APP_DIR}/hooks/runtime-config" "${EXPORTS_APP_DATA_DIR}/network.json")" || return 1
+export APP_KONINGKOFFIE_KEYSTONE_NETWORK_DEFINITION="$(jq -c .definition <<< "$keystone_runtime")"
+export APP_KONINGKOFFIE_KEYSTONE_NETWORK_SERVICE="$(jq -c .attachment <<< "$keystone_runtime")"
+export APP_KONINGKOFFIE_KEYSTONE_RUNTIME_INFO="$(jq -c .info <<< "$keystone_runtime")"
+export APP_KONINGKOFFIE_KEYSTONE_CONFIGURED="$(jq -r .info.configured <<< "$keystone_runtime")"
+export APP_KONINGKOFFIE_KEYSTONE_LAN_IP="$(jq -r '.info.network.lan_ip // ""' <<< "$keystone_runtime")"
+export APP_KONINGKOFFIE_KEYSTONE_CONTROLLER_IP="$(jq -r '.info.network.controller_ip // ""' <<< "$keystone_runtime")"
+unset keystone_runtime

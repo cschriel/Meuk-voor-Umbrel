@@ -2,10 +2,11 @@
 # Pure validation, also used by exports.sh. No host inspection or mutation.
 set -euo pipefail
 fail() { echo "Keystone: $*" >&2; exit 1; }
-[[ $# == 1 && -f "$1" && ! -L "$1" ]] || fail "Create a regular data/network.json using the README's preparation procedure."
+[[ $# == 1 && -f "$1" && ! -L "$1" ]] || fail "Open Keystone in Umbrel and complete network setup."
 config=$(jq -ce '
-  if type == "object" and (keys == ["controller_ip","gateway","lan_ip","parent","subnet"])
-    and (all(.[]; type == "string"))
+  if type == "object" and ((del(.managed) | keys) == ["controller_ip","gateway","lan_ip","parent","subnet"])
+    and ((has("managed") | not) or .managed == true)
+    and (del(.managed) | all(.[]; type == "string"))
     and (.parent | test("^[a-zA-Z0-9_-][a-zA-Z0-9_.:-]{0,14}$"))
   then . else error("invalid network configuration") end
 ' "$1" 2>/dev/null) || fail "network.json must contain only parent, subnet, gateway, lan_ip and controller_ip strings."

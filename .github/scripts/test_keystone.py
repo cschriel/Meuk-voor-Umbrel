@@ -28,7 +28,7 @@ loader.exec_module(bootstrap)
 NETWORK = {"parent": "test0", "subnet": "192.0.2.0/24", "gateway": "192.0.2.1",
            "lan_ip": "192.0.2.60", "controller_ip": "192.0.2.10"}
 ENV = {"KEYSTONE_CONTROLLER_HOST": NETWORK["controller_ip"],
-       "KEYSTONE_DEVICE_ADVERTISE_IP": NETWORK["lan_ip"], "UMBREL_KEYSTONE_GATEWAY": "10.21.0.1"}
+       "KEYSTONE_DEVICE_ADVERTISE_IP": NETWORK["lan_ip"], "UMBREL_KEYSTONE_GATEWAY": "10.21.0.1", "UMBREL_KEYSTONE_WEB_PROXY": "koningkoffie-keystone_setup_1"}
 
 
 class NetworkTests(unittest.TestCase):
@@ -61,10 +61,10 @@ class NetworkTests(unittest.TestCase):
             self.assertEqual(result.stdout, "192.0.2.60 192.0.2.10")
 
     def test_listeners_and_allowlist_ignore_unsafe_overrides(self):
-        with patch.object(bootstrap, "source_address", side_effect=["10.21.0.15", "192.0.2.60"]), patch.object(bootstrap.socket, "socket"):
+        with patch.object(bootstrap, "source_address", side_effect=["10.21.0.15", "192.0.2.60"]), patch.object(bootstrap.socket, "socket"), patch.object(bootstrap.socket, "gethostbyname", return_value="10.21.0.20"):
             result = bootstrap.network_environment({**ENV, "KEYSTONE_WEB_BIND_HOST": "0.0.0.0", "KEYSTONE_WEB_ALLOWED_CLIENTS": "0.0.0.0/0"})
         self.assertEqual(result["KEYSTONE_WEB_BIND_HOST"], "10.21.0.15")
-        self.assertEqual(result["KEYSTONE_WEB_ALLOWED_CLIENTS"], "10.21.0.1/32")
+        self.assertEqual(result["KEYSTONE_WEB_ALLOWED_CLIENTS"], "10.21.0.20/32")
         self.assertEqual(result["KEYSTONE_DEVICE_BIND_HOST"], "192.0.2.60")
         self.assertEqual(result["KEYSTONE_AIPORT_BIND_HOST"], "192.0.2.60")
 

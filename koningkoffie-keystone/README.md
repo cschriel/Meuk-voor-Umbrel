@@ -2,7 +2,7 @@
 
 Unlock local AI for UniFi Protect. This community package runs Keystone's virtual AI Key, local Find Anything search and optional AI Port on an Intel Umbrel Home.
 
-**One-time LAN preparation is required before installing.** Target: umbrelOS **2.0.1**, Linux amd64, Intel **N150 / Twin Lake**, 16 GB RAM, wired Ethernet and Protect on the same VLAN. Do not install this Intel image on ARM. Upstream requires Protect 7.3+; the installed Protect/camera versions still need acceptance testing.
+**Install from the store, complete setup in your browser, then restart the app from Umbrel. No SSH or manual host network preparation is required.** Target: umbrelOS **2.0.1**, Linux amd64, Intel **N150 / Twin Lake**, 16 GB RAM, wired Ethernet and Protect on the same VLAN. Do not install this Intel image on ARM. Upstream requires Protect 7.3+; the installed Protect/camera versions still need acceptance testing.
 
 **Validation status:** configuration, package and source-level tests have been run locally. Installation, browser access, adoption, Intel acceleration, reboot, upgrade and recovery have **not** been tested on a physical Umbrel. Follow [ACCEPTANCE.md](ACCEPTANCE.md) before relying on this package. This is not a claim of production runtime certification.
 
@@ -10,7 +10,7 @@ Keystone is an unofficial community project, not affiliated with, endorsed by or
 
 ## Architecture
 
-One upstream image runs Keystone and PostgreSQL 17/pgvector with `tini` and the upstream supervisor:
+Package revision **0.1.7.1** reuses the official upstream image for two containers: `server` runs Keystone and PostgreSQL 17/pgvector with the upstream supervisor; `setup` runs a small setup page and dashboard proxy using Python/aiohttp already present in that image. No custom image is built:
 
 ```text
 ghcr.io/seearms/keystone-aio:0.1.7-intel@sha256:a985aa20a860e13b7f899f2434e282aee92fcf54a63f0da08ccca199760cc4e4
@@ -21,7 +21,9 @@ The release image is Linux amd64, based on source commit `05c5de70e377ec29c6b387
 ```mermaid
 flowchart LR
     Browser[User browser] -->|Umbrel login · host port 58088| Proxy[Umbrel 2.0.1 application gateway]
-    Proxy -->|Internal Docker IP · HTTP 8088| KS
+    Proxy -->|Internal Docker IP · HTTP 8088| Setup[Setup page and dashboard proxy]
+    Setup -->|Internal Docker IP · HTTP 8088| KS
+    Setup -->|Save network settings| Data
     Protect[UDM Pro · UniFi Protect] <-->|LAN IP · HTTPS 8080 · UDP discovery| KS
     Protect -->|Same LAN IP · TLS 5432| PG
     subgraph AIO[Official Keystone AIO container]
@@ -36,48 +38,32 @@ flowchart LR
     Zoraxy[Zoraxy · unchanged] --- Existing[Existing reverse-proxy services]
 ```
 
-The container joins the existing `umbrel_main_network` and a dedicated external macvlan network. Umbrel 2.0.1's gateway resolves the first network's address. The adapter binds the dashboard only there and allows only the Umbrel gateway's exact address. Protect connects directly through macvlan; its traffic never passes through the HTTP proxy. No application ports are published onto the host IP.
+After setup, the server joins the existing `umbrel_main_network` and an app-owned macvlan network, `koningkoffie-keystone_keystone_lan`. Compose creates/removes that network with the app. The setup container stays on the internal Umbrel network and accepts HTTP only from the Umbrel gateway. The upstream dashboard binds only to its internal address and allows only the setup container’s exact IP. Protect connects directly through macvlan; its traffic never passes through the HTTP proxy. No application ports are published onto the host IP.
 
 Macvlan cannot normally communicate with the parent host's LAN IP. The second Docker connection supplies the dashboard path without a host-side macvlan shim. Do not point optional endpoints at Umbrel's LAN IP and assume macvlan will reach them; use an explicitly reachable Docker endpoint if integrating with a service on this same host. The separately hosted Home Assistant can use its LAN address normally.
 
 Host networking would conflict with existing listeners; bridge-only publishing does not supply LAN broadcast discovery; ipvlan L2 is a possible future alternative requiring its own validation, while ipvlan L3 does not carry discovery broadcasts. No existing network or Zoraxy configuration is modified.
 
-## Prepare the LAN and install
+## Install and configure
 
-These commands are an **operator procedure**, not something installation runs automatically. Execute them on the Umbrel only after approving that specific host network change. Do not run Compose directly from the app-store checkout.
+1. Refresh the **Koning Koffie** community store and install **Keystone 0.1.7.1**. If the earlier installation failed before setup, refresh the store and retry; no network cleanup or SSH preparation is needed.
+2. Open Keystone from the Umbrel home screen. Keep **Require Umbrel login** enabled. Before configuration, only the setup page runs; the backend waits without initializing PostgreSQL, device identity or model downloads.
+3. Select the detected wired LAN. The package reads existing host IPv4 addresses and default routes to fill in the interface, subnet and gateway. It never creates a VLAN, changes an interface, changes the host firewall or alters another app’s network.
+4. Enter the UDM Pro’s **Protect IP** and a distinct **unused Keystone IP** on that LAN. Choose an address outside DHCP allocation or already excluded. Verify existing assignments in your network’s client/IP records; a failed ping does not prove availability. The virtual AI Key MAC is not Docker’s Ethernet MAC, so a DHCP reservation for that identity does not allocate this address.
+5. Click **Save network settings**, then use **Restart** in Keystone’s menu on the Umbrel home screen. Saving writes only persistent app settings. The restart applies them through Umbrel’s normal Compose lifecycle and creates the dedicated app network, restricted to the chosen single `/32` allocation.
+6. Reopen Keystone. The setup container now forwards the dashboard, including API routes and WebSockets. Initial model downloads/compilation can take several minutes; inspect app logs in Umbrel if it remains unavailable. Allow outbound HTTPS to GHCR and upstream model hosts. No inbound internet access is required.
 
-1. Choose an unused Keystone IP in the existing wired LAN, outside DHCP's allocation pool (or explicitly excluded). Check the controller's client/IP records and existing assignments; a failed ping does not establish that an address is unused. The virtual AI Key MAC is an application identity, not Docker's Ethernet MAC. Do not rely on a DHCP lease for this static address.
-2. Record the actual Umbrel data root, existing physical interface, IPv4 subnet/gateway and Protect address. Read-only inspection commands, once host access is authorized:
+To revisit network settings, append `/umbrel-setup` to the app’s URL. Changes take effect after an Umbrel app restart. Keep the LAN IP stable once Protect has adopted the device. Application configuration, database and adoption files are never rewritten by the setup page.
 
-   ```sh
-   ip -br -4 addr
-   ip -4 route
-   sudo docker network inspect umbrel_main_network
-   sudo ss -ltnup
-   ```
+Missing or invalid network settings return the app to setup instead of failing installation. If no eligible LAN is detected, check Umbrel’s wired connection and restart the app. The setup page validates addresses and rejects Umbrel’s own addresses, but cannot prove a LAN IP is unused on another machine. Docker network creation errors (for example an overlapping existing pool) still appear in Umbrel’s app logs and need investigation.
 
-   Check host port **58088** is unused. This repository's other manifests do not use it, but only your host can establish availability across all installed services. Neither 443 nor 5432 nor 8080 is used on the host by this package.
+Implementation: read-only `exports.sh` generates JSON for `network-definition.yml.template`, `network-service.yml.template` and `runtime-info.json.template`. Compose `include` and `extends` add the network while leaving the main Compose file’s Umbrel GPU and moved-storage patches intact. Bundled empty `.yml` files allow initial Compose inspection before templates are rendered. These generated files are package artifacts; they are not user settings and should not be edited. The package relies on the Compose capabilities shipped with the targeted Umbrel release; the physical acceptance test must confirm them on the installed host.
 
-3. In a reviewed copy of this package, copy `network.example.json` to a private temporary location and edit **all five values**. The example uses documentation-only addresses and an intentionally invalid interface name. Keep the controller and Keystone on the same subnet. Do not add a new VLAN or change the physical interface.
-4. Run the helper from that reviewed package directory, replacing both paths:
-
-   ```sh
-   sudo bash hooks/prepare-network --create-network --ip-confirmed-unused \
-     /absolute/path/to/keystone-network.json /absolute/path/to/umbrel-data-root
-   ```
-
-   The helper validates input, requires the existing parent interface and Umbrel network, refuses a host-owned IP and incompatible existing dedicated networks, and creates **only** `koningkoffie-keystone-lan`. IPAM is restricted to the chosen single `/32` allocation; Compose also explicitly requests that IP. The helper does not establish that another LAN machine is offline/free—that is why step 1 is required. Docker's network metadata persists across reboot.
-
-   It seeds `app-data/koningkoffie-keystone/data/network.json` without replacing existing settings. Repeating the same preparation before installation is safe. It refuses to reconfigure an installed app. It does not modify the host firewall, physical interface, VLANs, existing Docker networks or other apps. No Docker socket is mounted into Keystone.
-
-5. Once this reviewed package has been published to your store, refresh **Koning Koffie** in Umbrel and install **Keystone**. Publishing is a separate commit/push action. For an unpublished package, an explicitly approved test-store deployment is required first.
-6. Open Keystone from Umbrel. Leave **Require Umbrel login** enabled. Initial model download/compilation can take several minutes; inspect logs if the dashboard is not ready. Allow outbound HTTPS to GHCR for installation and Hugging Face/model hosting for initial downloads. No inbound internet access is required.
-
-The package rejects absent/invalid network settings before Compose starts. Restore `network.json` if it is lost: exports are also needed for normal stop/update operations. Malformed application settings, bad routes or incomplete persistent state leave the container **idle and unhealthy**, with a setup message, rather than repeatedly restarting. Correct the file and restart from Umbrel. There is deliberately no custom settings website; initial network preparation is not one-click.
+Existing installations created with the earlier manual helper keep their external network and saved five-field `network.json`; no automatic migration or network deletion is attempted. Their setup page explains this legacy mode. Fresh browser setup writes `managed: true` and uses the app-owned network. The original external network’s lifecycle remains the operator’s responsibility only for those legacy installations.
 
 ## Configuration and defaults
 
-The upstream dashboard displays status/history; it does not edit configuration. Umbrel 2.0.1 exposes the declared inference provider, video decode mode, AI Port, LPR, faces and embedding precision in the app's settings. Saved environment overrides take precedence over YAML. Clear an override there to return control to the file.
+The upstream dashboard displays status/history; it does not edit configuration. The package’s `/umbrel-setup` page manages network settings only. Umbrel 2.0.1 exposes the declared inference provider, video decode mode, AI Port, LPR, faces and embedding precision in the app's settings. Saved environment overrides take precedence over YAML. Clear an override there to return control to the file.
 
 All advanced settings and credentials belong in `data/config.yaml`. The package seeds it once, never overwrites it during updates, and restricts it to root and Keystone's group (`0640`, GID 10001). Edit with an authorized administrative editor, then restart through Umbrel. Do not commit this file or copy secrets into the manifest. Use [the exact 0.1.7 schema](https://github.com/seeARMS/keystone/blob/v0.1.7/config.example.yaml); configuration on upstream `main` can include unreleased features.
 
@@ -108,7 +94,7 @@ For all-software operation, set `acceleration.enabled: false` in YAML; remove co
 | Protect → Keystone LAN IP | TCP 5432 | PostgreSQL/pgvector over TLS; required for Find Anything |
 | Protect ↔ Keystone LAN IP | UDP 10001 | Discovery; responses return to Protect's ephemeral source port |
 | Protect → Keystone LAN IP | TCP 443 | AI Port adoption; no listener while AI Port is disabled |
-| Umbrel gateway → internal Docker IP | TCP 8088 | Dashboard; gateway-only allowlist |
+| Umbrel gateway → setup internal IP → server internal IP | TCP 8088 | Setup/dashboard; exact-peer allowlists on both hops |
 | User → Umbrel host | TCP 58088 | Umbrel-authenticated app launch, HTTP/HTTPS |
 | Keystone → Protect | TCP 7442 / 7443 / 7444 | Control, search, media/callbacks |
 | Keystone → Protect | TCP 443 | Optional integration API/camera names |
@@ -192,7 +178,7 @@ actions:
 
 | Path inside `/data` | Contents |
 |---|---|
-| `network.json` | Operator-supplied LAN preparation settings |
+| `network.json` | Browser-saved LAN settings and managed-network flag |
 | `config.yaml` | Persistent user configuration and optional secrets |
 | `postgres/` | PostgreSQL 17 database, indexes/embeddings, TLS key/cert, role credentials |
 | `state/device-state.json`, `state/device.crt`, `state/device.key` | AI Key virtual MAC, adoption state, credentials and certificate |
@@ -205,17 +191,19 @@ The image download is approximately **818 MB compressed**. Default fp32 CLIP wei
 
 The AIO image uses root briefly for ownership/setpriv and separate non-root service users thereafter. Capability additions are limited to ownership/access, UID/GID switching, process termination and binding AI Port's low port. The Python binary has upstream file capabilities, so blindly adding `no-new-privileges` can break the privilege transition/port binding. No NET_ADMIN, SYS_ADMIN, host Docker socket or privileged mode is used.
 
-PostgreSQL preserves upstream TLS 1.2+, SCRAM and controller-specific `pg_hba.conf` rules. Its TCP socket is reachable from networks attached to the container; unrelated clients are rejected by PostgreSQL, not by a new host firewall. The dashboard allowlist trusts the exact host gateway, not all Umbrel containers. `/healthz` is an upstream non-sensitive liveness exception, still bound only to the internal address. A compromised host remains trusted.
+PostgreSQL preserves upstream TLS 1.2+, SCRAM and controller-specific `pg_hba.conf` rules. Its TCP socket is reachable from networks attached to the container; unrelated clients are rejected by PostgreSQL, not by a new host firewall. The setup page trusts only the exact host gateway; the upstream dashboard trusts only the setup container’s exact internal IP. The proxy strips browser cookies and Authorization headers before forwarding to upstream. Setup writes require a per-process CSRF token and same-origin requests. The setup process runs as UID/GID 1000 with a read-only container filesystem, no Docker socket and `no-new-privileges`. Its bounding set retains only `NET_BIND_SERVICE` because upstream Python carries that file capability; this avoids an executable-capability mismatch even though setup listens on unprivileged port 8088. A small pre-start hook sets ownership/mode only on the app’s data directory so UID 1000 can save settings; it never recursively changes database ownership. `/healthz` is an upstream non-sensitive liveness exception, still bound only to the internal address. A compromised host remains trusted.
 
 Controller TLS uses upstream trust-on-first-use pins and mutual TLS. First enrollment must occur on the trusted LAN; subsequent pin mismatches must be investigated, not bypassed. Do not reset adoption, remove identity files or loosen controller trust to solve ordinary connectivity errors. Leave Umbrel remote sharing/Tor/internet publishing disabled for this sensitive app; this package does not enable them or override device-wide remote-access preferences. Keep logs private: upstream logs can contain camera metadata.
 
-Use Umbrel's Start, Stop, Restart and Update controls. Umbrel autostarts enabled apps after reboot. The AIO supervisor coordinates both processes, and the package allows two minutes for shutdown. `unless-stopped` covers upstream exits including zero-status child exits; a deliberate configuration failure waits idle without a restart loop. Health checks verify dashboard liveness and PostgreSQL readiness, **not adoption, usable search or GPU acceleration**. A 15-minute start period accommodates initial downloads; Docker does not automatically restart a merely unhealthy container.
+Use Umbrel's Start, Stop, Restart and Update controls. Umbrel autostarts enabled apps after reboot. The AIO supervisor coordinates both processes, and the package allows two minutes for shutdown. `unless-stopped` covers upstream exits including zero-status child exits; a deliberate configuration failure waits idle without a restart loop. Before setup the backend reports a healthy waiting state; after setup its health check verifies dashboard liveness and PostgreSQL readiness, **not adoption, usable search or GPU acceleration**. A 15-minute start period accommodates initial downloads; Docker does not automatically restart a merely unhealthy container.
 
 ## Troubleshooting
 
 | Symptom | Check |
 |---|---|
-| Install fails before containers start | `data/network.json`, dedicated external network existence, amd64, free host UI port; restore missing configuration rather than editing Compose |
+| Install fails before containers start | Confirm package 0.1.7.1, amd64, image download, free host UI port and the actual Umbrel app logs; no pre-created network is required |
+| Settings saved but setup still appears | Restart the app from Umbrel to apply the saved network settings |
+| Restart fails creating a network | Inspect the actual Compose error in Umbrel logs; check for overlapping Docker IPAM pools or unavailable parent interfaces; never prune unrelated networks |
 | Setup-required / unhealthy | Logs identify route, YAML, ownership, database or saved-identity problem; fix and restart in Umbrel |
 | Dashboard inaccessible | Keep login enabled; check both attached networks and internal bind; do not expose 8088 on `0.0.0.0` |
 | AI Key not discovered | Same VLAN, wired parent, distinct LAN IP, UDP 10001 and Protect's ephemeral reply port; switch must permit multiple MACs |
@@ -227,7 +215,7 @@ Use Umbrel's Start, Stop, Restart and Update controls. Umbrel autostarts enabled
 | Database or identity incomplete | Restore a consistent backup. The package refuses automatic destructive reinitialization |
 | Notifications absent | Default captions are disabled; inspect notifier configuration, generated captions and HA/broker traces |
 
-Changing LAN topology is a maintenance operation: stop the app in Umbrel, back up configuration, inspect active network endpoints, update the persistent network file and recreate **only this app's external network** if needed, then restart and verify advertisement/adoption. Do not change network settings while containers are running. The preparation helper intentionally refuses to alter an installed app. If app data was moved through Umbrel, use its current data location; exports follow `EXPORTS_APP_DATA_DIR`.
+For a managed installation, open `/umbrel-setup`, save the new network settings and restart the app through Umbrel. Restart removes the previous app-owned network before creating the replacement. Plan for a brief interruption and verify Protect connectivity afterward. Existing identity/database files remain untouched. App data moves are supported: exports follow `EXPORTS_APP_DATA_DIR` and the setup volume follows Umbrel’s storage patch. Legacy externally managed networks are preserved and cannot be converted through this form.
 
 ## Back up and restore
 
@@ -257,9 +245,9 @@ sudo docker exec koningkoffie-keystone_server_1 \
 
 Logical database dumps do not include Keystone's identity/certificates/configuration. Always retain a complete cold backup for straightforward recovery. Do not restore globals blindly into an already initialized database; a cross-major migration needs a separate reviewed restore procedure.
 
-Restore with the app stopped. Preserve the current directory separately, extract the complete cold archive into a new empty directory using root and `tar --same-owner --acls --xattrs`, then put it at the app's configured data location. Restore the matching package/settings and dedicated network, keeping the original LAN IP. Do not recursively chown PostgreSQL to UID 1000 or 10001. Start through Umbrel and verify AI Key/AI Port MACs, adoption, certificate fingerprints, Find Anything and optional settings before resuming normal operation. Never run two instances simultaneously with the restored identity.
+Restore with the app stopped. Preserve the current directory separately, extract the complete cold archive into a new empty directory using root and `tar --same-owner --acls --xattrs`, then put it at the app's configured data location. Restore the matching package/settings, keeping the original LAN IP. For managed installations, Compose recreates the dedicated network from saved settings on start; a legacy external network must already exist. Do not recursively chown PostgreSQL to UID 1000 or 10001. Start through Umbrel and verify AI Key/AI Port MACs, adoption, certificate fingerprints, Find Anything and optional settings before resuming normal operation. Never run two instances simultaneously with the restored identity.
 
-Uninstalling in Umbrel removes app data; back up first. The external macvlan network deliberately remains. After confirming no endpoints are attached and no restore is needed, an authorized operator can explicitly remove only `koningkoffie-keystone-lan`. Never use a global Docker network prune. Remove the virtual device from Protect only if intentionally retiring it; doing so changes adoption state.
+Uninstalling in Umbrel removes app data and the app-owned network; back up first. Only legacy externally managed installations retain `koningkoffie-keystone-lan`. Never use a global Docker network prune. Remove the virtual device from Protect only if intentionally retiring it; doing so changes adoption state.
 
 ## Updates and rollback
 
@@ -282,12 +270,12 @@ git clone --depth 1 --branch v0.1.7 https://github.com/seeARMS/keystone.git /tmp
 git -C /tmp/keystone-validation-source rev-parse HEAD
 # Must be 05c5de70e377ec29c6b3874b0ec3a1b478966fbf.
 KEYSTONE_UPSTREAM_SOURCE=/tmp/keystone-validation-source \
-  /tmp/keystone-validation/bin/python -m unittest discover -s .github/scripts -p test_keystone.py -v
+  /tmp/keystone-validation/bin/python -m unittest discover -s .github/scripts -p 'test_keystone*.py' -v
 /tmp/keystone-validation/bin/python .github/scripts/validate_keystone.py --check-image
 git diff --check
 ```
 
-Set `COMPOSE_COMMAND` to a standalone Compose CLI path if necessary. The workflow performs static/configuration checks only, with read-only repository permissions. It never deploys, commits or publishes. [ACCEPTANCE.md](ACCEPTANCE.md) records the remaining physical checks.
+Set `COMPOSE_COMMAND` to a standalone Compose CLI path if necessary. The workflow performs static/configuration checks and localhost HTTP setup/proxy tests, with read-only repository permissions. It never deploys, commits or publishes. [ACCEPTANCE.md](ACCEPTANCE.md) records the remaining physical checks.
 
 Architectural references: upstream [Compose](https://github.com/seeARMS/keystone/blob/v0.1.7/docker-compose.yml), [Intel overlay](https://github.com/seeARMS/keystone/blob/v0.1.7/docker-compose.intel.yml), [AI Port macvlan](https://github.com/seeARMS/keystone/blob/v0.1.7/docker-compose.aiport.yml), [setup script](https://github.com/seeARMS/keystone/blob/v0.1.7/scripts/setup-compose.py), [AIO entrypoint](https://github.com/seeARMS/keystone/blob/v0.1.7/docker/aio-entrypoint.sh), [Home Assistant wrapper](https://github.com/seeARMS/keystone/blob/v0.1.7/home-assistant/keystone/run.py), [Unraid template](https://github.com/seeARMS/keystone/blob/v0.1.7/unraid/keystone.xml), [Umbrel 2.0.1 lifecycle](https://github.com/getumbrel/umbrel/blob/2.0.1/packages/umbreld/source/modules/apps/legacy-compat/app-script), [gateway routing](https://github.com/getumbrel/umbrel/blob/2.0.1/packages/umbreld/source/modules/lan-ingress/lan-ingress.ts).
 

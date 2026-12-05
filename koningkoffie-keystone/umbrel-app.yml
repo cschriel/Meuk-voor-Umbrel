@@ -35,12 +35,13 @@ environment:
     note: fp32 preserves search precision. int8 saves memory with some ranking differences on x86; model files are downloaded once per selection.
 category: automation
 name: Keystone
-version: "0.1.7"
+version: "0.1.7.1"
 tagline: Unlock local AI for UniFi Protect
 icon: https://raw.githubusercontent.com/seeARMS/keystone/v0.1.7/docs/images/icon.svg
 description: >-
-  Requires one-time manual network preparation before installation. Read the
-  package guide at https://github.com/cschriel/Meuk-voor-Umbrel/tree/master/koningkoffie-keystone.
+  Install and open Keystone to complete guided network setup. Enter Protect’s
+  address and an unused Keystone IP, then restart the app from Umbrel.
+  No SSH commands or manual host network preparation are required.
   This package targets Intel x86-64 Umbrel Home on umbrelOS 2.0.1 or later,
   with UniFi Protect on the same VLAN and an unused dedicated LAN IP.
 
@@ -64,9 +65,9 @@ description: >-
   Physical Umbrel acceptance testing is required before relying on this package
   in production. Optional face models require separate licensing consideration.
 releaseNotes: >-
-  Initial package for Keystone 0.1.7 with its official Intel all-in-one image,
-  dedicated LAN networking, authenticated Umbrel dashboard access and persistent
-  adoption state. Upstream release: https://github.com/seeARMS/keystone/releases/tag/v0.1.7.
+  Packaging revision 0.1.7.1 adds browser-based setup and an app-owned LAN
+  network, removing the manual preparation requirement. The upstream Intel image
+  remains Keystone 0.1.7. Configuration and adoption state are preserved. Upstream release: https://github.com/seeARMS/keystone/releases/tag/v0.1.7.
 developer: seeARMS and Keystone contributors
 website: https://keystone.armstr.ng
 dependencies: []

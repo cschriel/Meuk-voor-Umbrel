@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Only the app's data directory: allow the non-root setup UI to save network.json.
+# Never recurse into PostgreSQL or alter any host network configuration.
+set -euo pipefail
+APP_DIR="${APP_DATA_DIR:-$(readlink -f "$(dirname "${BASH_SOURCE[0]}")/..")}"
+DATA_DIR="${APP_DATA_ROOT:-${APP_DIR}/data}"
+[[ -d "$DATA_DIR" && ! -L "$DATA_DIR" ]] || { echo "Keystone: app storage is unavailable." >&2; exit 1; }
+chown 1000:1000 "$DATA_DIR"
+chmod 0751 "$DATA_DIR"

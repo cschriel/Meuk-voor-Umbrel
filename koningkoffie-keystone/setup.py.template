@@ -1,0 +1,310 @@
+"""Small authenticated-gateway setup UI and streaming upstream dashboard proxy.
+
+Uses aiohttp already present in the pinned AIO image. No host mounts or Docker API.
+Umbrel envsubst must leave this file untouched: avoid dollar characters.
+"""
+from __future__ import annotations
+
+import asyncio
+import hmac
+import html
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import socket
+import sys
+import tempfile
+from urllib.parse import urlsplit
+
+from aiohttp import ClientError, ClientSession, ClientTimeout, WSMsgType, web
+
+DATA = Path('/data')
+INFO = Path('/opt/umbrel-keystone/runtime-info.json')
+PREFIX = '/umbrel-setup'
+BACKEND = 'http://koningkoffie-keystone_server_1:8088'
+HOP_HEADERS = {'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization',
+               'te', 'trailer', 'transfer-encoding', 'upgrade', 'host', 'content-length'}
+
+
+def internal_address(gateway):
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        probe.connect((str(ipaddress.IPv4Address(gateway)), 9))
+        return probe.getsockname()[0]
+
+
+def saved_network(data=DATA):
+    path = data / 'network.json'
+    if path.is_symlink():
+        raise ValueError('Network settings must not be a symbolic link.')
+    if not path.exists():
+        return None
+    if not path.is_file() or path.stat().st_size > 8192:
+        raise ValueError('Saved network settings are not a small regular file.')
+    try:
+        value = json.loads(path.read_text())
+    except (ValueError, UnicodeError):
+        raise ValueError('Saved settings are invalid. Save corrected settings below.') from None
+    if not isinstance(value, dict):
+        raise ValueError('Saved settings must be an object.')
+    return value
+
+
+def legacy_network(value):
+    return isinstance(value, dict) and set(value) == {'parent', 'subnet', 'gateway', 'lan_ip', 'controller_ip'} and all(isinstance(item, str) for item in value.values())
+
+
+def validate_network(value, info):
+    if not isinstance(value, dict) or set(value) != {'interface', 'lan_ip', 'controller_ip', 'unused'}:
+        raise ValueError('Supply the LAN, Protect address and unused Keystone address.')
+    if value['unused'] is not True:
+        raise ValueError('Confirm that the Keystone address is unused and excluded from DHCP allocation.')
+    interfaces = info['host']['interfaces']
+    try:
+        index = value['interface']
+        if isinstance(index, bool) or not isinstance(index, int) or index < 0:
+            raise IndexError
+        interface = interfaces[index]
+    except (IndexError, TypeError):
+        raise ValueError('Select an existing wired LAN.') from None
+    if not re.fullmatch(r'[a-zA-Z0-9_-][a-zA-Z0-9_.:-]{0,14}', interface['parent']):
+        raise ValueError('The LAN interface has an unsupported name.')
+    network = ipaddress.IPv4Network(interface['subnet'], strict=True)
+    if not 1 <= network.prefixlen <= 30:
+        raise ValueError('The LAN must have an IPv4 subnet prefix between 1 and 30.')
+    addresses = {}
+    for key in ('lan_ip', 'controller_ip', 'gateway'):
+        raw = interface['gateway'] if key == 'gateway' else value[key]
+        if not isinstance(raw, str):
+            raise ValueError('Enter an IPv4 address.')
+        try:
+            address = ipaddress.IPv4Address(raw.strip())
+        except ipaddress.AddressValueError:
+            raise ValueError('Enter valid IPv4 addresses for Protect and Keystone.') from None
+        if (address not in network or address in (network.network_address, network.broadcast_address)
+                or int(address) >> 24 in (0, 127) or int(address) >> 24 >= 224):
+            raise ValueError('Protect, Keystone and the gateway must have usable addresses on the selected LAN.')
+        addresses[key] = str(address)
+    if addresses['lan_ip'] in (addresses['controller_ip'], addresses['gateway'], *info['host']['addresses']):
+        raise ValueError('Keystone needs its own unused address, separate from Umbrel, Protect and the gateway.')
+    return {'parent': interface['parent'], 'subnet': str(network), **addresses, 'managed': True}
+
+
+def persist_network(network, data=DATA):
+    target = data / 'network.json'
+    if target.is_symlink() or (target.exists() and not target.is_file()):
+        raise ValueError('Refusing to replace a non-regular settings file.')
+    # Only network settings are replaced. No application config, database,
+    # credentials or adoption identity is touched.
+    fd, name = tempfile.mkstemp(prefix='.network-', dir=data)
+    try:
+        with os.fdopen(fd, 'w') as stream:
+            json.dump(network, stream, sort_keys=True)
+            stream.write('\n')
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(name, 0o600)
+        os.replace(name, target)
+        directory = os.open(data, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    finally:
+        Path(name).unlink(missing_ok=True)
+
+
+STYLE = '''
+:root {color-scheme:dark;font:16px/1.6 system-ui,sans-serif;background:#101419;color:#eef3f6}
+* {box-sizing:border-box} body {margin:0;padding:48px 22px} main {max-width:680px;margin:auto}
+small,.muted {color:#9eafbc} h1 {font-size:38px;letter-spacing:-1.5px;margin:12px 0}
+p {margin:12px 0 24px} .card {background:#192129;border:1px solid #33414d;border-radius:20px;padding:28px}
+label {display:block;margin:20px 0 6px;font-weight:600} input,select,button {font:inherit}
+input:not([type=checkbox]),select {display:block;width:100%;padding:12px;border:1px solid #546574;border-radius:9px;background:#101820;color:inherit}
+.check {display:flex;align-items:flex-start;gap:12px;font-size:14px;font-weight:400}.check input {margin-top:7px;flex-shrink:0}
+button,.button {display:inline-block;background:#b9edce;color:#10271b;border:0;border-radius:9px;padding:12px 20px;font-weight:650;cursor:pointer;text-decoration:none}
+button:disabled {opacity:.5;cursor:wait} a {color:#b9edce} #message {white-space:pre-line} .error {color:#ffb6ac}
+.notice {border-left:3px solid #b9edce;padding-left:16px} code {overflow-wrap:anywhere}
+'''
+SCRIPT = '''
+const form = document.querySelector('form');
+if (form) form.addEventListener('submit', async function(event) {
+  event.preventDefault();
+  const button = form.querySelector('button');
+  const message = document.getElementById('message');
+  button.disabled = true;
+  message.className = '';
+  message.textContent = 'Saving settings…';
+  try {
+    const response = await fetch('/umbrel-setup/save', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Setup-Token': form.elements.token.value},
+      body: JSON.stringify({interface: Number(form.elements.interface.value), lan_ip: form.elements.lan_ip.value,
+                            controller_ip: form.elements.controller_ip.value, unused: form.elements.unused.checked})
+    });
+    const result = await response.json();
+    message.textContent = result.message;
+    if (!response.ok) message.className = 'error';
+  } catch (error) {
+    message.textContent = 'Could not save. Reopen Keystone from Umbrel and try again.';
+    message.className = 'error';
+  } finally { button.disabled = false; }
+});
+'''
+
+
+def page(info, saved, token, message=''):
+    escape = html.escape
+    saved = saved or {}
+    active = info.get('configured', False)
+    pending = bool(saved) and (saved != info.get('network') or (not active and not info.get('error')))
+    legacy = legacy_network(saved)
+    content = ''
+    if message or info.get('error'):
+        content += '<p class="error">' + escape(message or info['error']) + '</p>'
+    if pending:
+        content += '<p class="notice">Settings saved. Restart Keystone from its menu on the Umbrel home screen, then open it again.</p>'
+    elif active:
+        content += '<p class="notice">Network configured. <a href="/">Open the Keystone dashboard</a>. Initial model downloads can take several minutes.</p>'
+    else:
+        content += '<p>Give Keystone its own address on the same wired LAN as UniFi Protect. The app manages its network automatically.</p>'
+    if legacy:
+        content += '<p>This installation uses the earlier externally managed network. Its configuration is preserved; automatic conversion is disabled to avoid disrupting an adopted device.</p>'
+    elif not info['host']['interfaces']:
+        content += '<p>No eligible wired IPv4 LAN was detected. Check Umbrel’s network connection, restart the app and reopen setup.</p>'
+    else:
+        options = ''
+        for index, interface in enumerate(info['host']['interfaces']):
+            selected = ' selected' if interface['parent'] == saved.get('parent') and interface['subnet'] == saved.get('subnet') else ''
+            label = interface['parent'] + ' — ' + interface['subnet'] + ' (Umbrel: ' + interface['host_ip'] + ')'
+            options += '<option value="' + str(index) + '"' + selected + '>' + escape(label) + '</option>'
+        content += '<form><input type="hidden" name="token" value="' + escape(token) + '">'
+        content += '<label for="interface">Wired LAN</label><select id="interface" name="interface">' + options + '</select>'
+        for key, label in [('controller_ip', 'UniFi Protect IP address'), ('lan_ip', 'Unused IP address for Keystone')]:
+            content += '<label for="' + key + '">' + label + '</label><input id="' + key + '" name="' + key + '" inputmode="decimal" required maxlength="15" value="' + escape(str(saved.get(key, ''))) + '">'
+        content += '<label class="check"><input type="checkbox" name="unused" required>I have checked that the Keystone address is unused and outside DHCP allocation. A failed ping alone does not establish this.</label>'
+        if active:
+            content += '<p class="muted">Changing these settings takes effect after an Umbrel app restart and temporarily interrupts Protect connectivity. Adoption data is preserved.</p>'
+        content += '<button type="submit">Save network settings</button><p id="message" role="status" aria-live="polite"></p></form>'
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Keystone setup</title><style>' + STYLE + '</style><body><main><small>KEYSTONE · UMBREL</small><h1>Connect to UniFi Protect</h1><p class="muted">Local AI, with networking managed by the app.</p><section class="card">' + content + '</section><p class="muted">Keep “Require Umbrel login” enabled. Setup is available at <code>/umbrel-setup</code>.</p></main><script>' + SCRIPT + '</script></body></html>'
+
+
+@web.middleware
+async def gateway_only(request, handler):
+    # Trust the socket peer, never spoofable forwarded headers. The UI is only
+    # reachable through Umbrel's authenticated gateway (plus loopback health).
+    peer = request.transport.get_extra_info('peername') if request.transport else None
+    if not peer or peer[0] != request.app['gateway']:
+        raise web.HTTPForbidden(text='Open Keystone through Umbrel.')
+    response = await handler(request)
+    if request.path.startswith(PREFIX):
+        response.headers['Cache-Control'] = 'no-store'
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['Referrer-Policy'] = 'same-origin'
+    return response
+
+
+async def show_setup(request, message=''):
+    try:
+        saved = saved_network(request.app['data'])
+    except (ValueError, OSError) as exc:
+        saved = None
+        message = str(exc) if isinstance(exc, ValueError) else 'Cannot read saved network settings.'
+    return web.Response(text=page(request.app['info'], saved, request.app['token'], message), content_type='text/html', headers={'Cache-Control': 'no-store'})
+
+
+async def save(request):
+    origin = request.headers.get('Origin')
+    if origin and urlsplit(origin).netloc != request.host:
+        raise web.HTTPForbidden(text='Cross-origin setup requests are not allowed.')
+    if not hmac.compare_digest(request.headers.get('X-Setup-Token', '').encode(), request.app['token'].encode()):
+        raise web.HTTPForbidden(text='Reopen setup before saving.')
+    if request.content_type != 'application/json':
+        raise web.HTTPBadRequest(text='JSON is required.')
+    try:
+        try:
+            previous = saved_network(request.app['data'])
+        except ValueError:
+            previous = None
+        if legacy_network(previous):
+            raise ValueError('The existing external network cannot be converted automatically.')
+        network = validate_network(await request.json(), request.app['info'])
+        persist_network(network, request.app['data'])
+    except (ValueError, TypeError) as exc:
+        # Validation errors contain fixed messages, not untrusted input.
+        return web.json_response({'message': str(exc) if isinstance(exc, ValueError) else 'Invalid setup request.'}, status=400)
+    except OSError:
+        return web.json_response({'message': 'Could not save network settings. Check available app storage in Umbrel.'}, status=500)
+    return web.json_response({'message': 'Settings saved. Restart Keystone from its menu on the Umbrel home screen, then open it again. No SSH commands are needed.'})
+
+
+async def dashboard(request):
+    if not request.app['info'].get('configured'):
+        return await show_setup(request)
+    session = request.app['session']
+    url = request.app['backend'] + request.rel_url.raw_path_qs
+    headers = {k: v for k, v in request.headers.items() if k.lower() not in HOP_HEADERS}
+    # Never forward Umbrel login/session cookies or credentials to upstream.
+    for key in list(headers):
+        if key.lower() in {'cookie', 'authorization'}:
+            del headers[key]
+    try:
+        if request.headers.get('Upgrade', '').lower() == 'websocket':
+            async with session.ws_connect(url, headers=headers) as upstream:
+                downstream = web.WebSocketResponse()
+                await downstream.prepare(request)
+
+                async def relay(source, target):
+                    async for message in source:
+                        if message.type == WSMsgType.TEXT:
+                            await target.send_str(message.data)
+                        elif message.type == WSMsgType.BINARY:
+                            await target.send_bytes(message.data)
+                        elif message.type == WSMsgType.ERROR:
+                            break
+                    await target.close()
+
+                await asyncio.gather(relay(upstream, downstream), relay(downstream, upstream))
+                return downstream
+        async with session.request(request.method, url, headers=headers, data=request.content.iter_any(), allow_redirects=False) as upstream:
+            response = web.StreamResponse(status=upstream.status, headers={k: v for k, v in upstream.headers.items() if k.lower() not in HOP_HEADERS and k.lower() != 'set-cookie'})
+            await response.prepare(request)
+            async for chunk in upstream.content.iter_chunked(65536):
+                await response.write(chunk)
+            await response.write_eof()
+            return response
+    except (ClientError, OSError, asyncio.TimeoutError):
+        return await show_setup(request, 'Keystone is starting or needs attention. Allow time for initial model downloads, then open the dashboard again. If it stays unavailable, check Keystone’s logs in Umbrel.')
+
+
+async def sessions(app):
+    async with ClientSession(timeout=ClientTimeout(total=None, sock_connect=5), auto_decompress=False) as session:
+        app['session'] = session
+        yield
+
+
+def create_app(info, gateway, data=DATA, backend=BACKEND):
+    app = web.Application(middlewares=[gateway_only], client_max_size=8192)
+    app.update(info=info, gateway=gateway, data=data, backend=backend, token=secrets.token_urlsafe(32))
+    app.cleanup_ctx.append(sessions)
+    app.router.add_get(PREFIX, show_setup)
+    app.router.add_post(PREFIX + '/save', save)
+    app.router.add_get(PREFIX + '/health', lambda request: web.Response(text='ok'))
+    app.router.add_route('*', '/{path:.*}', dashboard)
+    return app
+
+
+def main():
+    gateway = str(ipaddress.IPv4Address(os.environ['UMBREL_KEYSTONE_GATEWAY']))
+    address = internal_address(gateway)
+    if sys.argv[1:] == ['health']:
+        # TCP health avoids bypassing the gateway-only HTTP authorization.
+        with socket.create_connection((address, 8088), timeout=3):
+            return
+    info = json.loads(INFO.read_text())
+    web.run_app(create_app(info, gateway), host=address, port=8088, access_log=None)
+
+
+if __name__ == '__main__':
+    main()

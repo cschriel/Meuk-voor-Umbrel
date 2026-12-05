@@ -67,7 +67,7 @@ def network_environment(environment: dict[str, str]) -> dict[str, str]:
         "KEYSTONE_WEB_ENABLED": "true",
         "KEYSTONE_WEB_BIND_HOST": internal,
         "KEYSTONE_WEB_PORT": "8088",
-        "KEYSTONE_WEB_ALLOWED_CLIENTS": gateway + "/32",
+        "KEYSTONE_WEB_ALLOWED_CLIENTS": ipv4(socket.gethostbyname(environment["UMBREL_KEYSTONE_WEB_PROXY"])) + "/32",
         "KEYSTONE_CONFIG": str(CONFIG),
         "KEYSTONE_STATE_DIR": str(DATA / "state"),
         "PGDATA": str(DATA / "postgres"),
@@ -232,6 +232,16 @@ def health() -> int:
 
 
 def main() -> None:
+    if os.environ.get("UMBREL_KEYSTONE_CONFIGURED") == "false":
+        if sys.argv[1:] == ["health"]:
+            return
+        if sys.argv[1:]:
+            raise SystemExit("Complete setup and restart Keystone from Umbrel first.")
+        print("Waiting for network setup. Open Keystone from Umbrel, save settings, then restart the app.", flush=True)
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+        signal.signal(signal.SIGINT, lambda *_: sys.exit(0))
+        while True:
+            signal.pause()
     if sys.argv[1:] == ["health"]:
         raise SystemExit(health())
     if sys.argv[1:] == ["doctor"]:
