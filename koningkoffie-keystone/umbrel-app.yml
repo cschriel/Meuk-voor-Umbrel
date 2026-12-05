@@ -3,39 +3,490 @@ id: koningkoffie-keystone
 storage:
   dataRoot: data
 environment:
-  - name: KEYSTONE_ACCEL_PROVIDER
-    services: [server]
-    default: auto
-    options: [auto, openvino, cpu]
-    note: AI inference provider. CPU does not disable video acceleration; select none separately for software decoding.
-  - name: KEYSTONE_ACCEL_FFMPEG_HWACCEL
-    services: [server]
-    default: auto
-    options: [auto, vaapi, none]
-    note: Video decoding for the optional AI Port. Actual decode and inference acceleration must be verified independently.
-  - name: KEYSTONE_AIPORT_ENABLED
-    services: [server]
-    default: "false"
-    options: ["false", "true"]
-    note: Adds a virtual AI Port on Keystone's dedicated LAN IP, TCP 443. Pair and configure cameras in Protect; increases resource use.
-  - name: KEYSTONE_LPR_ENABLED
-    services: [server]
-    default: "false"
-    options: ["false", "true"]
-    note: Optional local license plate recognition. Downloads approximately 25 MB of models on first use.
+  # Face recognition
   - name: KEYSTONE_FACES_ENABLED
     services: [server]
     default: "false"
     options: ["false", "true"]
-    note: Requires appropriate InsightFace model rights and separately supplied weights. Automatic face model download is disabled; see README before enabling.
+    note: "Face recognition. Also enable model download or supply compatible weights with appropriate InsightFace model rights."
+  - name: KEYSTONE_FACES_AUTO_DOWNLOAD
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: "Download missing face models when face recognition is enabled. Requires appropriate InsightFace model rights; see README."
+  - name: KEYSTONE_FACES_NATIVE_PROTECT
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Expose face recognition to Protect. Enable it for the intended cameras in Protect; names can be managed in Protect's Faces gallery."
+  - name: KEYSTONE_FACES_THREADS
+    services: [server]
+    default: "2"
+    note: "Face inference CPU threads. More threads increase CPU use."
+  - name: KEYSTONE_FACES_MIN_SIMILARITY
+    services: [server]
+    default: "0.45"
+    note: "Minimum gallery match similarity. Higher values make name matching stricter."
+  - name: KEYSTONE_FACES_MIN_MARGIN
+    services: [server]
+    default: "0.1"
+    note: "Minimum score gap between the best and second-best gallery match."
+  - name: KEYSTONE_FACES_PROPAGATE
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Carry recognized names between related sightings using CLIP similarity."
+  - name: KEYSTONE_FACES_PROPAGATION_SECONDS
+    services: [server]
+    default: "90"
+    note: "Maximum age in seconds for propagating a recognized name."
+  - name: KEYSTONE_FACES_PROPAGATION_MIN_SIMILARITY
+    services: [server]
+    default: "0.85"
+    note: "Minimum person-crop similarity for name propagation, from 0 to 1."
+  - name: KEYSTONE_FACES_PROPAGATION_COMPANION_MIN_SIMILARITY
+    services: [server]
+    default: "0.4"
+    note: "Minimum companion-object similarity for name propagation, from 0 to 1."
+  # License plate recognition
+  - name: KEYSTONE_LPR_ENABLED
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: "Local license plate recognition. Downloads approximately 25 MB of default models when automatic download is enabled."
+  - name: KEYSTONE_LPR_NATIVE_PROTECT
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Expose license plate recognition to Protect's camera settings."
+  - name: KEYSTONE_LPR_AUTO_DOWNLOAD
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Download missing plate detector and OCR models when plate recognition is enabled."
+  - name: KEYSTONE_LPR_DETECTOR
+    services: [server]
+    default: "yolox_tiny"
+    options: ["yolox_tiny", "yolox_s"]
+    note: "Plate detector. yolox_tiny is the general default; yolox_s uses the Autolane US-plate model."
+  - name: KEYSTONE_LPR_OCR_MODEL
+    services: [server]
+    default: "cct_s_v2"
+    options: ["cct_s_v2", "cct_xs_v2"]
+    note: "Plate text recognition model. cct_xs_v2 is smaller."
+  - name: KEYSTONE_LPR_THREADS
+    services: [server]
+    default: "2"
+    note: "Plate inference CPU threads, from 1 to 16."
+  - name: KEYSTONE_LPR_MIN_DET_SCORE
+    services: [server]
+    default: "0.45"
+    note: "Minimum plate detector confidence, from 0.05 to 0.99."
+  - name: KEYSTONE_LPR_MIN_OCR_CONFIDENCE
+    services: [server]
+    default: "0.65"
+    note: "Minimum plate text recognition confidence, from 0.05 to 0.99."
+  - name: KEYSTONE_LPR_MIN_PLATE_CHARS
+    services: [server]
+    default: "3"
+    note: "Minimum accepted plate text length; must not exceed the maximum length."
+  - name: KEYSTONE_LPR_MAX_PLATE_CHARS
+    services: [server]
+    default: "10"
+    note: "Maximum accepted plate text length; must be at least the minimum length."
+  - name: KEYSTONE_LPR_MIN_PLATE_PX
+    services: [server]
+    default: "24"
+    note: "Minimum plate size in source pixels before attempting recognition."
+  - name: KEYSTONE_LPR_MAX_FRAMES
+    services: [server]
+    default: "6"
+    note: "Maximum frames examined per AI Key event for plate recognition."
+  # Face image enhancement
+  - name: KEYSTONE_ENHANCE_ENABLED
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: "Enable Protect face image enhancement. Independent of face recognition."
+  - name: KEYSTONE_ENHANCE_BACKEND
+    services: [server]
+    default: "gfpgan"
+    options: ["gfpgan", "pillow"]
+    note: "gfpgan restores faces with a roughly 340 MB model. pillow uses basic image processing without a model download."
+  - name: KEYSTONE_ENHANCE_AUTO_DOWNLOAD
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Download the enhancement model when needed by the selected backend."
+  - name: KEYSTONE_ENHANCE_PRELOAD
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: "Load the enhancement model at startup instead of on first use; increases idle memory use."
+  - name: KEYSTONE_ENHANCE_THREADS
+    services: [server]
+    default: "2"
+    note: "Enhancement inference CPU threads, at least 1."
+  - name: KEYSTONE_ENHANCE_MAX_OUTPUT_SIDE
+    services: [server]
+    default: "512"
+    note: "Maximum enhanced image dimension in pixels, from 64 to 2048."
+  - name: KEYSTONE_ENHANCE_JPEG_QUALITY
+    services: [server]
+    default: "92"
+    note: "Enhanced image JPEG quality, from 50 to 100."
+  - name: KEYSTONE_ENHANCE_IDLE_UNLOAD_SECONDS
+    services: [server]
+    default: "300"
+    note: "Unload the idle enhancement model after this many seconds. 0 keeps it loaded."
+  # Speech transcription
+  - name: KEYSTONE_STT_ENABLED
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: "Enable Protect speech transcription. Local Whisper uses additional CPU and memory."
+  - name: KEYSTONE_STT_BACKEND
+    services: [server]
+    default: "onnx"
+    options: ["onnx", "openai"]
+    note: "onnx runs Whisper locally. openai uses a separately configured transcription service and sends audio to it."
+  - name: KEYSTONE_STT_AUTO_DOWNLOAD
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Download missing local Whisper weights when transcription is enabled."
+  - name: KEYSTONE_STT_MODEL
+    services: [server]
+    default: "whisper-base"
+    note: "Local model: whisper-tiny, whisper-base or whisper-small. For the openai backend, enter the remote server's model identifier."
+  - name: KEYSTONE_STT_QUANTIZATION
+    services: [server]
+    default: "int8"
+    options: ["int8", "fp32"]
+    note: "Precision for local Whisper. int8 uses less memory."
+  - name: KEYSTONE_STT_LANGUAGE
+    services: [server]
+    default: ""
+    note: "Language code such as en or nl. Use auto for automatic detection."
+  - name: KEYSTONE_STT_THREADS
+    services: [server]
+    default: "2"
+    note: "Local transcription CPU threads, at least 1."
+  - name: KEYSTONE_STT_BASE_URL
+    services: [server]
+    default: ""
+    note: "Required for the openai backend, for example http://server:8000/v1. Localhost refers to this container. Credentials belong in config.yaml."
+  - name: KEYSTONE_STT_TIMEOUT
+    services: [server]
+    default: "90.0"
+    note: "Transcription request timeout in seconds, greater than 0."
+  - name: KEYSTONE_STT_MAX_AUDIO_SECONDS
+    services: [server]
+    default: "120.0"
+    note: "Maximum audio duration per transcription request in seconds, greater than 0."
+  # AI Port and video analysis
+  - name: KEYSTONE_AIPORT_ENABLED
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: "Add a virtual AI Port on Keystone's dedicated LAN IP, TCP 443. Pair and configure cameras in Protect; increases resource use."
+  - name: KEYSTONE_AIPORT_HOSTNAME
+    services: [server]
+    default: "keystone-aiport"
+    note: "Hostname advertised by the virtual AI Port."
+  - name: KEYSTONE_AIPORT_DETECTOR_VARIANT
+    services: [server]
+    default: "yolox_m"
+    options: ["yolox_tiny", "yolox_s", "yolox_m", "yolox_l"]
+    note: "AI Port object detector. Larger models require more resources."
+  - name: KEYSTONE_AIPORT_DETECT_FPS
+    services: [server]
+    default: "1.0"
+    note: "Object detection frames per second for each AI Port camera."
+  - name: KEYSTONE_AIPORT_ANALYZE_MAX_WIDTH
+    services: [server]
+    default: "960"
+    note: "Maximum video analysis width in pixels, at least 320. Frames are not upscaled."
+  - name: KEYSTONE_AIPORT_CAMERA_CLOCK
+    services: [server]
+    default: ""
+    note: "Experimental camera clock support. Enter ALL or one Protect camera device ID; leave unset to use the config file."
+  - name: KEYSTONE_AIPORT_FLV_AUDIO_HEADER_TIMEOUT
+    services: [server]
+    default: "15.0"
+    note: "Wait for camera stream audio headers for 2 to 120 seconds."
+  # AI Port speech detection
+  - name: KEYSTONE_AIPORT_AUDIO_VAD_ENABLED
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: "Detect speech sounds on AI Port cameras. This does not transcribe speech; use STT for transcription."
+  - name: KEYSTONE_AIPORT_AUDIO_VAD_AUTO_DOWNLOAD
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Download missing Silero VAD weights when speech detection is enabled."
+  - name: KEYSTONE_AIPORT_AUDIO_VAD_THREADS
+    services: [server]
+    default: "1"
+    note: "Speech detection CPU threads, from 1 to 16."
+  - name: KEYSTONE_AIPORT_AUDIO_VAD_THRESHOLD
+    services: [server]
+    default: "0.55"
+    note: "Speech detection confidence threshold."
+  - name: KEYSTONE_AIPORT_AUDIO_VAD_MIN_SPEECH_MS
+    services: [server]
+    default: "600"
+    note: "Minimum speech duration in milliseconds before creating an event."
+  - name: KEYSTONE_AIPORT_AUDIO_VAD_HANGOVER_MS
+    services: [server]
+    default: "2000"
+    note: "Keep a speech event open for this many milliseconds after speech ends."
+  - name: KEYSTONE_AIPORT_AUDIO_VAD_MAX_EVENT_SECONDS
+    services: [server]
+    default: "90.0"
+    note: "Maximum duration of a speech event in seconds."
+  - name: KEYSTONE_AIPORT_AUDIO_VAD_MIN_DBFS
+    services: [server]
+    default: "-45.0"
+    note: "Minimum speech audio level in dBFS, from -90 to 0."
+  - name: KEYSTONE_AIPORT_AUDIO_VAD_YAMNET_VERIFY
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Verify speech candidates with YAMNet to reduce animal and bird false positives; requires YAMNet weights."
+  - name: KEYSTONE_AIPORT_AUDIO_VAD_YAMNET_THRESHOLD
+    services: [server]
+    default: "0.2"
+    note: "YAMNet verification confidence, from 0.05 to 0.95."
+  # AI Port alarm detection
+  - name: KEYSTONE_AIPORT_AUDIO_ALARMS_ENABLED
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: "Detect alarm sounds on AI Port cameras using YAMNet. Requires AI Port and a camera audio stream."
+  - name: KEYSTONE_AIPORT_AUDIO_ALARMS_AUTO_DOWNLOAD
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Download missing YAMNet weights for alarm detection and speech verification."
+  - name: KEYSTONE_AIPORT_AUDIO_ALARMS_THREADS
+    services: [server]
+    default: "1"
+    note: "Alarm inference CPU threads, from 1 to 16."
+  - name: KEYSTONE_AIPORT_AUDIO_ALARMS_THRESHOLD
+    services: [server]
+    default: "0.35"
+    note: "Alarm detection confidence, from 0.05 to 0.99."
+  - name: KEYSTONE_AIPORT_AUDIO_ALARMS_HOP_MS
+    services: [server]
+    default: "480"
+    note: "Interval between audio analysis windows in milliseconds, from 100 to 2000."
+  - name: KEYSTONE_AIPORT_AUDIO_ALARMS_HANGOVER_MS
+    services: [server]
+    default: "3500"
+    note: "Keep an alarm event open after detection ends, from 100 to 60000 milliseconds."
+  - name: KEYSTONE_AIPORT_AUDIO_ALARMS_COOLDOWN_MS
+    services: [server]
+    default: "5000"
+    note: "Minimum interval between alarm events, from 0 to 300000 milliseconds."
+  - name: KEYSTONE_AIPORT_AUDIO_ALARMS_MAX_EVENT_SECONDS
+    services: [server]
+    default: "90.0"
+    note: "Maximum alarm event duration, from 5 to 3600 seconds."
+  - name: KEYSTONE_AIPORT_AUDIO_ALARMS_MIN_DBFS
+    services: [server]
+    default: "-42.0"
+    note: "Minimum alarm audio level in dBFS, from -90 to 0."
+  # AI Port package detection
+  - name: KEYSTONE_AIPORT_PACKAGE_ENABLED
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Detect packages on AI Port cameras. Requires AI Port; already enabled by default within AI Port."
+  - name: KEYSTONE_AIPORT_PACKAGE_AUTO_DOWNLOAD
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Download missing package detector weights when package detection is used."
+  - name: KEYSTONE_AIPORT_PACKAGE_QUANTIZATION
+    services: [server]
+    default: "int8"
+    options: ["int8", "fp16", "fp32"]
+    note: "Package model precision. int8 uses approximately 11 MB of weights; higher precision uses more memory."
+  - name: KEYSTONE_AIPORT_PACKAGE_CONFIDENCE_THRESHOLD
+    services: [server]
+    default: "0.45"
+    note: "Package detector confidence, from 0.05 to 0.99."
+  - name: KEYSTONE_AIPORT_PACKAGE_CLIP_VERIFY
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Verify package detections with CLIP to reduce false positives."
+  - name: KEYSTONE_AIPORT_PACKAGE_CLIP_MIN_MARGIN
+    services: [server]
+    default: "0.02"
+    note: "Minimum CLIP verification score margin, from -1 to 1."
+  - name: KEYSTONE_AIPORT_PACKAGE_SCAN_INTERVAL_SECONDS
+    services: [server]
+    default: "2.0"
+    note: "Interval between package scans, from 0.25 to 300 seconds per camera."
+  - name: KEYSTONE_AIPORT_PACKAGE_THREADS
+    services: [server]
+    default: "2"
+    note: "Package inference CPU threads, from 1 to 16."
+  # Event descriptions
+  - name: KEYSTONE_VISION_PROVIDER
+    services: [server]
+    default: "disabled"
+    options: ["disabled", "ollama", "openai", "openai-compatible", "anthropic"]
+    note: "Optional event descriptions. Configure a reachable model service and model first. Camera frames are sent to that service; none is installed by this package."
+  - name: KEYSTONE_VISION_BASE_URL
+    services: [server]
+    default: ""
+    note: "Model service URL reachable from Keystone, for example http://server:11434 for Ollama. Localhost refers to this container."
+  - name: KEYSTONE_VISION_MODEL
+    services: [server]
+    default: "qwen3.5:9b"
+    note: "Model identifier provided by the configured vision service. The package does not install this model or service."
+  - name: KEYSTONE_VISION_KEEP_ALIVE
+    services: [server]
+    default: "30m"
+    note: "Ollama model keep-alive duration, such as 30m."
+  - name: KEYSTONE_VISION_TIMEOUT
+    services: [server]
+    default: "75.0"
+    note: "Vision request timeout in seconds, greater than 0."
+  - name: KEYSTONE_VISION_PROCESS_PAST_DEADLINE
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Continue event description processing after Protect's response deadline."
+  - name: KEYSTONE_VISION_MAX_FRAMES
+    services: [server]
+    default: "3"
+    note: "Maximum camera event frames sent to the vision model."
+  - name: KEYSTONE_VISION_FRAME_LAYOUT
+    services: [server]
+    default: "separate"
+    options: ["separate", "strip", "hybrid"]
+    note: "How event frames are arranged for the vision model."
+  - name: KEYSTONE_VISION_CROSS_CAMERA_SECONDS
+    services: [server]
+    default: "90"
+    note: "Cross-camera context retention in seconds. 0 disables cross-camera context."
+  - name: KEYSTONE_VISION_CROSS_CAMERA_MIN_SIMILARITY
+    services: [server]
+    default: "0.62"
+    note: "Minimum similarity for cross-camera context, from 0 to 1."
+  - name: KEYSTONE_VISION_CROSS_CAMERA_RELAXED_SIMILARITY
+    services: [server]
+    default: "0.35"
+    note: "Relaxed similarity floor for model-verified cross-camera context, from 0 to 1."
+  - name: KEYSTONE_VISION_CROSS_CAMERA_MAX_SIGHTINGS
+    services: [server]
+    default: "3"
+    note: "Maximum cross-camera sightings included in a description request, from 1 to 8."
+  # Find Anything and historical processing
+  - name: KEYSTONE_EMBEDDINGS_AUTO_DOWNLOAD
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Download missing CLIP weights for Find Anything. Keep enabled unless compatible weights are already installed."
   - name: KEYSTONE_EMBEDDINGS_QUANTIZATION
     services: [server]
-    default: fp32
-    options: [fp32, int8]
-    note: fp32 preserves search precision. int8 saves memory with some ranking differences on x86; model files are downloaded once per selection.
+    default: "fp32"
+    options: ["fp32", "int8"]
+    note: "fp32 preserves search precision. int8 saves memory with some ranking differences; each selection downloads its own model files."
+  - name: KEYSTONE_EMBEDDINGS_THREADS
+    services: [server]
+    default: "2"
+    note: "CLIP inference CPU threads."
+  - name: KEYSTONE_EMBEDDINGS_LAZY_TEXT_MODEL
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Load the CLIP text encoder on the first search instead of at startup."
+  - name: KEYSTONE_EMBEDDINGS_TEXT_MODEL_IDLE_UNLOAD_SECONDS
+    services: [server]
+    default: "300"
+    note: "Unload the idle CLIP text encoder after this many seconds. 0 keeps it loaded; requires lazy text loading."
+  - name: KEYSTONE_EMBEDDINGS_RETROACTIVE
+    services: [server]
+    default: "false"
+    options: ["false", "true"]
+    note: "Allow Protect to backfill historical Find Anything events. Requires compatible Protect; increases background processing load."
+  - name: KEYSTONE_EMBEDDINGS_RETROACTIVE_MAX_QUEUED
+    services: [server]
+    default: "32"
+    note: "Maximum queued historical events; live events use a separate queue."
+  - name: KEYSTONE_EMBEDDINGS_RETROACTIVE_BATCH_DELAY_MS
+    services: [server]
+    default: "200"
+    note: "Pause in milliseconds between historical events to leave resources for other apps."
+  # Intel acceleration
+  - name: KEYSTONE_ACCEL_ENABLED
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Enable hardware acceleration. false selects software inference and decoding."
+  - name: KEYSTONE_ACCEL_PROVIDER
+    services: [server]
+    default: "auto"
+    options: ["auto", "openvino", "cpu"]
+    note: "AI inference provider. CPU does not disable video acceleration; select none separately for software decoding."
+  - name: KEYSTONE_ACCEL_FFMPEG_HWACCEL
+    services: [server]
+    default: "auto"
+    options: ["auto", "vaapi", "none"]
+    note: "Video decoding for AI Port. Decode and inference acceleration are separate settings."
+  - name: KEYSTONE_ACCEL_OPENVINO_DEVICE
+    services: [server]
+    default: "AUTO:GPU,CPU"
+    note: "OpenVINO device selection, such as AUTO:GPU,CPU, GPU or CPU. NPU requires supported hardware and drivers."
+  - name: KEYSTONE_ACCEL_PRECISION
+    services: [server]
+    default: "FP16"
+    options: ["FP16", "FP32", "ACCURACY"]
+    note: "OpenVINO GPU/NPU inference precision."
+  - name: KEYSTONE_ACCEL_CPU_MODELS
+    services: [server]
+    default: ""
+    note: "Comma-separated inference model labels to force onto CPU. Leave unset to use the config file."
+  - name: KEYSTONE_ACCEL_OPENVINO_GPU_LARGE_ALLOCATIONS
+    services: [server]
+    default: "true"
+    options: ["false", "true"]
+    note: "Allow large OpenVINO GPU allocations to avoid Intel GPU memory pool limits."
+  # Notifications and logging
+  - name: KEYSTONE_WEBHOOK_URL
+    services: [server]
+    default: ""
+    note: "Send event description notifications to this URL. Requires event description processing. Put credential-bearing URLs and headers in config.yaml."
+  - name: KEYSTONE_MQTT_HOST
+    services: [server]
+    default: ""
+    note: "MQTT broker hostname for event description notifications. Requires event description processing; this upstream connection has no TLS option."
+  - name: KEYSTONE_MQTT_PORT
+    services: [server]
+    default: "1883"
+    note: "MQTT broker port. Configure credentials separately in config.yaml."
+  - name: KEYSTONE_MQTT_USERNAME
+    services: [server]
+    default: ""
+    note: "MQTT username. Configure its password separately in config.yaml."
+  - name: KEYSTONE_MQTT_TOPIC_PREFIX
+    services: [server]
+    default: "keystone"
+    note: "Prefix for Keystone notification topics on the MQTT broker."
+  - name: KEYSTONE_LOG_LEVEL
+    services: [server]
+    default: "INFO"
+    options: ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+    note: "Log verbosity. DEBUG produces more detailed diagnostic output."
 category: automation
 name: Keystone
-version: "0.1.7.3"
+version: "0.1.7.4"
 tagline: Unlock local AI for UniFi Protect
 icon: https://raw.githubusercontent.com/seeARMS/keystone/v0.1.7/docs/images/icon.svg
 description: >-
@@ -65,11 +516,13 @@ description: >-
   Physical Umbrel acceptance testing is required before relying on this package
   in production. Optional face models require separate licensing consideration.
 releaseNotes: >-
-  Packaging revision 0.1.7.3 adds a Compare Docker networks button to setup.
-  It tests the configured controller through Umbrel's ordinary Docker bridge
-  alongside the latest Keystone LAN results, without changing networking.
-  TLS timeouts are now distinguished from TCP connection timeouts in the UI.
-  Upstream remains 0.1.7; configuration and adoption state are preserved.
+  Packaging revision 0.1.7.4 expands Umbrel App Settings with feature switches,
+  model-download controls and tuning for face and plate recognition, face image
+  enhancement, speech transcription, AI Port audio and package detection,
+  event descriptions, Find Anything, Intel acceleration and notifications.
+  Face recognition and face-model downloads remain opt-in. Feature defaults,
+  saved configuration, network settings and adoption state are preserved.
+  Upstream remains 0.1.7.
 
 developer: seeARMS and Keystone contributors
 website: https://keystone.armstr.ng

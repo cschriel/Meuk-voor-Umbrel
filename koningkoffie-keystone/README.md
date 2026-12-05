@@ -10,7 +10,7 @@ Keystone is an unofficial community project, not affiliated with, endorsed by or
 
 ## Architecture
 
-Package revision **0.1.7.3** reuses the official upstream image for two containers: `server` runs Keystone and PostgreSQL 17/pgvector with the upstream supervisor; `setup` runs a small setup page and dashboard proxy using Python/aiohttp already present in that image. No custom image is built:
+Package revision **0.1.7.4** reuses the official upstream image for two containers: `server` runs Keystone and PostgreSQL 17/pgvector with the upstream supervisor; `setup` runs a small setup page and dashboard proxy using Python/aiohttp already present in that image. No custom image is built:
 
 ```text
 ghcr.io/seearms/keystone-aio:0.1.7-intel@sha256:a985aa20a860e13b7f899f2434e282aee92fcf54a63f0da08ccca199760cc4e4
@@ -46,7 +46,7 @@ Host networking would conflict with existing listeners; bridge-only publishing d
 
 ## Install and configure
 
-1. Refresh the **Koning Koffie** community store and install **Keystone 0.1.7.3**. If the earlier installation failed before setup, refresh the store and retry; no network cleanup or SSH preparation is needed.
+1. Refresh the **Koning Koffie** community store and install **Keystone 0.1.7.4**. If the earlier installation failed before setup, refresh the store and retry; no network cleanup or SSH preparation is needed.
 2. Open Keystone from the Umbrel home screen. Keep **Require Umbrel login** enabled. Before configuration, only the setup page runs; the backend waits without initializing PostgreSQL, device identity or model downloads.
 3. Select the detected wired LAN. The package reads existing host IPv4 addresses and default routes to fill in the interface, subnet and gateway. It never creates a VLAN, changes an interface, changes the host firewall or alters another app’s network.
 4. Enter the UDM Pro’s **Protect IP** and a distinct **unused Keystone IP** on that LAN. Choose an address outside DHCP allocation or already excluded. Verify existing assignments in your network’s client/IP records; a failed ping does not prove availability. The virtual AI Key MAC is not Docker’s Ethernet MAC, so a DHCP reservation for that identity does not allocate this address.
@@ -63,7 +63,7 @@ Managed LAN attachments use a fixed, locally administered MAC derived from the s
 
 Before starting PostgreSQL/Keystone, the adapter checks Protect's configured control port (normally TCP 7442), including its TLS handshake, from the container's configured LAN IP. On failure it checks TCP 443 as an additional diagnostic, writes `network-status.json`, and retries in the same process after 15 seconds. The setup page displays the result and the controller's ARP neighbor state when available. It does not scan the LAN, change trust pins, bypass upstream authentication, or send credentials. These are timestamped startup measurements, not continuous monitoring. A successful probe is not proof of adoption, GPU operation or Find Anything.
 
-If you see many UniFi clients for Keystone's IP, stop the old app version through Umbrel, update to 0.1.7.3, and open `/umbrel-setup` after starting it. Confirm the current client uses the fixed MAC. If Protect remains unreachable, use the displayed connection/neighbor results to investigate an IP conflict, filtering or controller availability; the package does not automatically change UniFi policies or remove client entries. A configured backend waiting for connectivity is intentionally unhealthy until its real services start.
+If you see many UniFi clients for Keystone's IP, stop the old app version through Umbrel, update to 0.1.7.4, and open `/umbrel-setup` after starting it. Confirm the current client uses the fixed MAC. If Protect remains unreachable, use the displayed connection/neighbor results to investigate an IP conflict, filtering or controller availability; the package does not automatically change UniFi policies or remove client entries. A configured backend waiting for connectivity is intentionally unhealthy until its real services start.
 
 The **Compare Docker networks** button on `/umbrel-setup` performs plain TCP checks to the active controller on 443 and 7442 from the setup container, which uses only Umbrel’s normal bridge. It displays those results alongside the latest timestamped server/macvlan startup report. It neither changes network configuration nor accepts arbitrary target addresses/ports. Bridge success with macvlan failure narrows the issue to the macvlan/source-IP path, but does not distinguish Docker/NIC behavior from source-specific filtering or stale gateway neighbor state. The two measurements are not simultaneous. The UI distinguishes TCP-established/TLS-timeout from a TCP-connect timeout.
 
@@ -71,9 +71,9 @@ Existing installations created with the earlier manual helper keep their externa
 
 ## Configuration and defaults
 
-The upstream dashboard displays status/history; it does not edit configuration. The package’s `/umbrel-setup` page manages network settings only. Umbrel 2.0.1 exposes the declared inference provider, video decode mode, AI Port, LPR, faces and embedding precision in the app's settings. Saved environment overrides take precedence over YAML. Clear an override there to return control to the file.
+The upstream dashboard displays status/history; it does not edit configuration. The package’s `/umbrel-setup` page manages network settings only. Umbrel 2.0.1 exposes 107 feature and tuning controls under **Keystone → App Settings → Advanced → Environment Variables**. Boolean settings have true/false choices, enumerated settings have dropdowns, and other values have text fields. Save changes and let Umbrel restart the app. Saved environment overrides take precedence over YAML. Clearing a text field or selecting the dropdown's displayed default removes the override and returns control to the existing YAML; the displayed defaults describe a fresh installation, not custom YAML values.
 
-All advanced settings and credentials belong in `data/config.yaml`. The package seeds it once, never overwrites it during updates, and restricts it to root and Keystone's group (`0640`, GID 10001). Edit with an authorized administrative editor, then restart through Umbrel. Do not commit this file or copy secrets into the manifest. Use [the exact 0.1.7 schema](https://github.com/seeARMS/keystone/blob/v0.1.7/config.example.yaml); configuration on upstream `main` can include unreleased features.
+Settings that upstream does not expose through environment variables, structured settings (such as per-camera context), and credentials remain in `data/config.yaml`. Umbrel 2.0.1 environment fields are plain text, so this package does not advertise password or API-key fields. The package seeds it once, never overwrites it during updates, and restricts it to root and Keystone's group (`0640`, GID 10001). Edit with an authorized administrative editor, then restart through Umbrel. Do not commit this file or copy secrets into the manifest. Use [the exact 0.1.7 schema](https://github.com/seeARMS/keystone/blob/v0.1.7/config.example.yaml); configuration on upstream `main` can include unreleased features.
 
 | Feature | Initial setting |
 |---|---|
@@ -90,9 +90,39 @@ All advanced settings and credentials belong in `data/config.yaml`. The package 
 
 The selected optional features can be enabled without reinstalling. The package keeps AI Key and local CLIP enabled. Networking, dashboard restrictions and persistence paths are enforced by the adapter rather than editable feature settings. All model/cache/gallery paths must stay under `/data`.
 
-For all-software operation, set `acceleration.enabled: false` in YAML; remove conflicting environment overrides. Selecting provider `cpu` alone changes inference, not video decoding. No hard CPU/RAM limits are imposed: model compilation and PostgreSQL need temporary headroom. Optional AI Port analysis defaults to one detection frame/second and two detector threads. Measure before increasing camera load.
+For all-software operation, set `KEYSTONE_ACCEL_ENABLED` to `false` in Umbrel settings. Selecting provider `cpu` alone changes inference, not video decoding. No hard CPU/RAM limits are imposed: model compilation and PostgreSQL need temporary headroom. Optional AI Port analysis defaults to one detection frame/second and two detector threads. Measure before increasing camera load.
 
-**Face model licensing:** InsightFace pretrained weights are restricted to non-commercial research; household use is not automatically licensed. Face recognition and automatic face model download are both disabled. Obtain appropriate rights and supply the matching, upstream-checksummed weights before enabling faces, or explicitly configure downloading only after resolving those rights. The package does not accept model terms for you. CLIP weights are MIT; optional LPR uses Apache-2.0/MIT models. See upstream NOTICE for the full list.
+**Face model licensing:** InsightFace pretrained weights are restricted to non-commercial research; household use is not automatically licensed. Face recognition and automatic face model download are both disabled. Obtain appropriate rights, then either supply the matching, upstream-checksummed weights or explicitly enable `KEYSTONE_FACES_AUTO_DOWNLOAD`. The package does not accept model terms for you. CLIP weights are MIT; optional LPR uses Apache-2.0/MIT models. See upstream NOTICE for the full list.
+
+### Enable face recognition from Umbrel
+
+1. Update to package **0.1.7.4** and open **App Settings → Advanced → Environment Variables**.
+2. Set `KEYSTONE_FACES_ENABLED` to `true`. If compatible weights are not installed and you have the appropriate model rights, also set `KEYSTONE_FACES_AUTO_DOWNLOAD` to `true`.
+3. Save and allow Umbrel to restart Keystone. The first use may need time to download and load models; check the dashboard and app logs for progress or errors.
+4. In Protect, enable Face Recognition for the intended cameras: Legacy Camera Enhancement for compatible G4/G5 cameras, or face smart detections for AI Port cameras. `KEYSTONE_FACES_NATIVE_PROTECT` defaults to `true`. Protect can manage names in its Faces gallery without a manually populated Keystone gallery.
+
+### Available settings
+
+All names below have the `KEYSTONE_` prefix. Related controls are listed together in Umbrel.
+
+| Group | Controls |
+|---|---|
+| `FACES_*` | Recognition, model downloads, native Protect integration, threads, match thresholds and name propagation |
+| `LPR_*` | Plate recognition, native Protect integration, model downloads, detector/OCR selection, threads, confidence and plate/frame limits |
+| `ENHANCE_*` | Face image enhancement, backend, downloads, preload, threads, output size/quality and idle unloading |
+| `STT_*` | Speech transcription, local/remote backend, model, precision, downloads, language, threads, endpoint and time limits |
+| `AIPORT_*` | Virtual AI Port, hostname, object detector, analysis rate/width and experimental camera clock |
+| `AIPORT_AUDIO_VAD_*` | Speech detection, downloads, threads, thresholds, event timing and YAMNet verification |
+| `AIPORT_AUDIO_ALARMS_*` | Alarm sound detection, downloads, threads, confidence, audio level and event timing |
+| `AIPORT_PACKAGE_*` | Package detection, downloads, precision, confidence, CLIP verification, scan interval and threads |
+| `VISION_*` | Event description provider, endpoint, model, keep-alive, timeout, frames/layout and cross-camera context |
+| `EMBEDDINGS_*` | CLIP downloads, precision, threads, lazy loading, idle unloading and historical event processing |
+| `ACCEL_*` | Acceleration on/off, inference/video providers, OpenVINO device/precision, CPU model overrides and GPU allocations |
+| `WEBHOOK_URL`, `MQTT_*`, `LOG_LEVEL` | Notification destinations, MQTT port/username/topic and diagnostic verbosity |
+
+AI Port audio/package controls require AI Port and suitable camera streams. Transcription and face enhancement are separate capabilities from speech detection and face recognition. Optional vision descriptions require a reachable model service; selecting a provider does not install Ollama or another service. Remote vision/transcription sends frames/audio to the selected endpoint. Notification delivery depends on event description processing.
+
+The settings list covers the supported environment controls for these features, not every field in upstream YAML. YAML-only options include custom prompts, per-camera context, face detector/recognizer selection, AI Port detector threads and GPU-loss restart tuning. AI Key/local CLIP, listener addresses, network identity, persistent paths and enrollment/database plumbing remain package-managed. Platform-specific CoreML/MIGraphX settings do not apply to this Intel package. Enabling optional features together increases resource use; enable and verify the ones you need.
 
 ## Network and adoption
 
@@ -210,7 +240,7 @@ Use Umbrel's Start, Stop, Restart and Update controls. Umbrel autostarts enabled
 
 | Symptom | Check |
 |---|---|
-| Install fails before containers start | Confirm package 0.1.7.3, amd64, image download, free host UI port and the actual Umbrel app logs; no pre-created network is required |
+| Install fails before containers start | Confirm package 0.1.7.4, amd64, image download, free host UI port and the actual Umbrel app logs; no pre-created network is required |
 | Settings saved but setup still appears | Restart the app from Umbrel to apply the saved network settings |
 | Restart fails creating a network | Inspect the actual Compose error in Umbrel logs; check for overlapping Docker IPAM pools or unavailable parent interfaces; never prune unrelated networks |
 | Setup-required / unhealthy | Logs identify route, YAML, ownership, database or saved-identity problem; fix and restart in Umbrel |

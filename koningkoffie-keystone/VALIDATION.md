@@ -1,6 +1,6 @@
 # Validation record
 
-Assessment date: 2026-12-05. Package: `koningkoffie-keystone`, package revision 0.1.7.3, Keystone 0.1.7 Intel AIO, source `05c5de70e377ec29c6b3874b0ec3a1b478966fbf`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
+Assessment date: 2026-12-05. Package: `koningkoffie-keystone`, package revision 0.1.7.4, Keystone 0.1.7 Intel AIO, source `05c5de70e377ec29c6b3874b0ec3a1b478966fbf`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
 
 ## Verified from upstream documentation and source
 
@@ -18,7 +18,7 @@ Environment: macOS arm64, isolated Python 3.12 environment and standalone Docker
 
 - Real Docker Compose parsing of fresh, configured, invalid-settings and legacy-external-network models, including Umbrel’s gateway-only shape. Template regeneration preserves simulated native GPU and moved-storage patches.
 - YAML/manifest contract, app identifier, repository manifest-port conflicts, pinned image, explicit amd64 platform, two network paths, mounts, capabilities, required variables and shell/Python template syntax.
-- 37 passing behavioral tests, including localhost HTTP setup/save, CSRF and gateway-peer rejection, legacy preservation, WebSocket/dashboard forwarding, unavailable-backend fallback, atomic network persistence and template transitions.
+- 39 passing behavioral tests, including localhost HTTP setup/save, CSRF and gateway-peer rejection, legacy preservation, WebSocket/dashboard forwarding, unavailable-backend fallback, atomic network persistence and template transitions.
 - Behavioral tests covering same-VLAN input validation, malformed/host/broadcast addresses, shell-injection rejection, moved data root exports, dashboard binding/allowlist enforcement, route rejection, exclusive config seeding, preserved user bytes, symlink rejection, persistent-path enforcement, partial/wrong-major database rejection, corrupt identity rejection, idle/error shutdown and selection of a non-default Intel render node.
 - Additional regressions cover source-bound connection errors/TLS failures, retry-in-place and recovery, atomic report storage, neighbor selection and stale-report rejection. The Compose validator checks the deterministic managed-network MAC.
 - Default settings parsed by Keystone's actual release configuration loader, with every supplied YAML key and upstream environment variable checked against its schema/source.
@@ -37,3 +37,8 @@ This revision has not been deployed to Umbrel by the agent. The user’s initial
 The operator’s 0.1.7.1 logs show PostgreSQL starts, then Keystone exits while fetching Protect’s control TLS certificate (`No route to host` / timeout). The operator also reports many UniFi clients sharing the selected IP with different MACs. Revision 0.1.7.2 fixes the missing explicit LAN MAC and pre-start connectivity retry; the cause of the original network reachability failure and possible IP conflict still requires on-device evidence. No successful adoption or physical MAC-stability test is claimed.
 
 Revision 0.1.7.3 adds an authenticated, CSRF-protected Docker bridge comparison on the existing setup page. Local tests verify a real loopback TCP success/refusal, fixed controller/port targets, unchanged settings and separation of TCP versus TLS timeout display. The operator reports successful same-LAN ICMP to the stable Keystone MAC and successful TCP 7442 from a Mac to Protect; these do not prove outbound TCP from macvlan works. No Docker executable/daemon is available in this local session, so Docker-path runtime comparison remains for the operator.
+
+
+Revision 0.1.7.4 exposes 107 non-secret feature and tuning environment settings in Umbrel. Tests compare every displayed default with the effective package configuration and exercise every offered boolean/enum choice through the pinned upstream configuration loader. This validates configuration parsing, not model execution. Optional feature defaults and the persistent YAML file are unchanged; face recognition and face-model downloads remain off until enabled by the operator. Umbrel's native settings rendering, model downloads, optional inference and applying/reverting overrides still require operator testing.
+
+The operator subsequently reported successful TCP 7442 connectivity and a working app after changing Keystone's IP from a conflicting UniFi honeypot address to a reserved address. This is operator-reported evidence, not an agent-run physical acceptance test.

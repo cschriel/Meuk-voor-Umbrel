@@ -214,6 +214,44 @@ class PersistenceTests(unittest.TestCase):
 
 
 class UpstreamTests(unittest.TestCase):
+    @staticmethod
+    def environment_fields():
+        tree = ast.parse((UPSTREAM / "src/keystone/config.py").read_text())
+        entries = next(node.value.elts for node in ast.walk(tree)
+                       if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name)
+                       and node.target.id == "env_map")
+        return {"KEYSTONE_" + item.elts[0].value:
+                (item.elts[1].attr if isinstance(item.elts[1], ast.Attribute) else None,
+                 item.elts[2].value) for item in entries}
+
+    def test_settings_defaults_match_effective_package_configuration(self):
+        manifest = yaml.safe_load((APP / "umbrel-app.yml").read_text())
+        fields = self.environment_fields()
+        with patch("keystone.config.detect_local_ip", return_value=NETWORK["lan_ip"]):
+            config = load_config(APP / "config-default.yaml.template", use_env=False)
+        names = [setting["name"] for setting in manifest["environment"]]
+        self.assertEqual(len(names), len(set(names)))
+        for setting in manifest["environment"]:
+            with self.subTest(setting=setting["name"]):
+                section, attribute = fields[setting["name"]]
+                value = getattr(getattr(config, section) if section else config, attribute)
+                expected = str(value).lower() if isinstance(value, bool) else ",".join(value) if isinstance(value, list) else str(value)
+                self.assertEqual(setting["default"], expected)
+                self.assertLessEqual(len(setting["note"]), 300)
+
+    def test_settings_choices_override_yaml_in_actual_stable_release(self):
+        manifest = yaml.safe_load((APP / "umbrel-app.yml").read_text())
+        fields = self.environment_fields()
+        for setting in manifest["environment"]:
+            for value in setting.get("options", []):
+                with self.subTest(setting=setting["name"], value=value):
+                    with patch.dict(os.environ, {setting["name"]: value}, clear=True), patch("keystone.config.detect_local_ip", return_value=NETWORK["lan_ip"]):
+                        config = load_config(APP / "config-default.yaml.template")
+                    section, attribute = fields[setting["name"]]
+                    actual = getattr(getattr(config, section) if section else config, attribute)
+                    expected = value == "true" if isinstance(actual, bool) else value
+                    self.assertEqual(actual, expected)
+
     def test_every_default_key_exists_in_upstream_schema(self):
         def verify(mapping, schema):
             fields = {field.name for field in dataclasses.fields(schema)}
