@@ -7,7 +7,7 @@ services:
       APP_PORT: 8265
 
   server:
-    image: ghcr.io/haveagitgat/tdarr:3.08.00@sha256:84743e5ae433a5b49cb463b2dff2679eb02f0cac24fb88c830f49bf8aa9f1c04
+    image: ghcr.io/haveagitgat/tdarr:3.11.00@sha256:c6af95b1f9392d0590fbc7a0ff97f6c208ca1f3e5cc770d0c6fec5785c23caf9
     restart: on-failure
     stop_grace_period: 1m
     environment:

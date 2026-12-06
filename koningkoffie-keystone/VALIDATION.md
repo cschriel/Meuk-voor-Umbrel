@@ -1,6 +1,16 @@
 # Validation record
 
-Assessment date: 2026-12-05. Package: `koningkoffie-keystone`, package revision 0.1.7.4, Keystone 0.1.7 Intel AIO, source `05c5de70e377ec29c6b3874b0ec3a1b478966fbf`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
+Assessment date: 2026-12-06. Package: `koningkoffie-keystone`, version 0.1.9, Keystone 0.1.9 Intel AIO, source `7945e12dfab604fdabc5f3c5bb9ce826cb3ba0b7`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
+
+## 0.1.9 update verification
+
+- Verified the GHCR version tag and index digest `sha256:eae7f2ac2c0252ccc01c16b70caed6ea12d7065d0e35398f0350465cbed50d2a`, Linux amd64 child manifest, AIO entrypoint and OCI source revision against the exact release checkout.
+- Reviewed changes from 0.1.7 in the AIO entrypoint, PostgreSQL initialization, Intel Dockerfile, configuration schema and model notices. The package continues to use bundled PostgreSQL 17; the new external-database mode is not configured. Existing database starts only ensure the required password-rotation role/grant.
+- All 39 existing behavioral tests passed against 0.1.9, including real localhost HTTP/WebSocket setup and proxy tests, all 107 advertised settings/defaults, existing configuration preservation and persistent-state checks.
+- The package validator passed fresh, configured, invalid and legacy Compose rendering, preservation of Umbrel GPU/storage patches, manifest/template checks and live image verification. Python 3.12.16 and standalone Docker Compose 2.40.3 were used on macOS arm64.
+- No default feature switches, user configuration, stored identity or network settings were changed by this package update. The upstream NOTICE was refreshed for optional YuNet/SFace models.
+
+These are package/configuration checks. No Docker daemon, physical Umbrel, Protect adoption or GPU inference was available for this update; fresh-install and upgrade runtime acceptance remain outstanding. Historical operator reports below concern earlier package versions.
 
 ## Verified from upstream documentation and source
 

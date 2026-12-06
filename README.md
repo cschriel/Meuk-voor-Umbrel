@@ -26,6 +26,24 @@ Monitor uptime, response times, and incidents for your websites and services. In
 
 An application that tells you when the other applications have stopped being applications. We have achieved management.
 
+### Keystone
+
+Add local AI search to UniFi Protect through a virtual AI Key, with optional AI Port, face and plate recognition, and speech features. Built for Intel Umbrel Home, with guided network setup in your browser.
+
+For when remembering which camera saw something has become a task for another computer.
+
+### Packaged versions
+
+Versions checked against stable upstream releases on 6 December 2026. Each app's `umbrel-app.yml` records its packaged version.
+
+| App | Version |
+|---|---|
+| Reactive Resume | [6.1.2](https://github.com/reactive-resume/reactive-resume/releases/tag/v6.1.2) |
+| Tdarr | [3.11.00](https://github.com/HaveAGitGat/Tdarr/releases/tag/3.11.00) |
+| Checkmate | [4.2.1](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.1) |
+| Capture (included with Checkmate) | [2.0.1](https://github.com/bluewave-labs/capture/releases/tag/v2.0.1) |
+| Keystone | [0.1.9](https://github.com/seeARMS/keystone/releases/tag/v0.1.9) |
+
 ## Getting started
 
 Add this repository to your community app stores in Umbrel:
@@ -53,7 +71,7 @@ The procurement process is now complete. Please file your imaginary receipt.
 - Review your plugins or flow before starting: Tdarr can replace original media files. Enthusiasm is not a backup strategy.
 - For Intel hardware encoding, choose a Quick Sync (QSV) or VAAPI plugin or flow. This package requires a host with `/dev/dri`; other hardware and external nodes need additional configuration.
 
-When upgrading from Tdarr 2.x to 3.08.00, pause processing and let active jobs finish, then stop the app through Umbrel and back up its `app-data/koningkoffie-tdarr/data` directory. After upgrading, confirm the **Umbrel** node connects and test a copied media file with your CPU/GPU plugins or flows before resuming normal processing. To roll back, restore the pre-upgrade data together with the previous package/image; do not assume data written by 3.x can be opened by 2.x. Access continues through Umbrel's login, with Tdarr's own authentication explicitly disabled for the internal node.
+Before updating Tdarr, pause processing and let active jobs finish, then stop the app through Umbrel and back up its `app-data/koningkoffie-tdarr/data` directory. After upgrading, confirm the **Umbrel** node connects and test a copied media file with your CPU/GPU plugins or flows before resuming normal processing. To roll back, restore the pre-upgrade data together with the previous package/image. Updates from 2.x to the current 3.x release cross a major version; do not assume data written by 3.x can be opened by 2.x. Access continues through Umbrel's login, with Tdarr's own authentication explicitly disabled for the internal node.
 
 ### Checkmate
 
@@ -76,6 +94,18 @@ This package requires an x86-64 CPU with AVX or an ARMv8.2-A or newer CPU. Raspb
 
 For diagnostics and backup or restore instructions, see the [Checkmate operations guide](koningkoffie-checkmate/OPERATIONS.md).
 
+When upgrading from Checkmate 4.1.x, back up first. The 4.2 series builds daily history summaries on first startup and applies your check-retention setting to old geo checks. Version 4.2.1 fixes Capture authentication for infrastructure monitors; no Capture settings change is needed. See the [4.2.0 migration notes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.0) and [4.2.1 fixes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.1).
+
+### Keystone
+
+- Requires Intel x86-64 Umbrel Home with umbrelOS 2.0.1 or later, UniFi Protect 7.3+ on the same VLAN, and a dedicated unused LAN IP. The Intel image does not support ARM devices.
+- Open Keystone through Umbrel, enter Protect's address and the reserved Keystone IP, save, then restart the app through Umbrel. Keep **Require Umbrel login** enabled.
+- Adopt the virtual AI Key in Protect and enable Basic Understanding for your cameras. Local Find Anything is enabled; optional recognition, AI Port, speech and event descriptions start disabled.
+- Feature switches and tuning are available in **App Settings → Advanced → Environment Variables**. Credentials and additional options belong in the persistent configuration file.
+- Before upgrading, stop the app and back up its complete data directory and Umbrel settings. Afterwards, verify adoption, Find Anything and any optional features you use.
+
+Keystone is an unofficial community project, unaffiliated with Ubiquiti. This package has local configuration and setup tests; the 0.1.9 upgrade still needs testing on physical Umbrel hardware. See the [Keystone guide](koningkoffie-keystone/README.md) for network setup, model choices, backup and recovery, and the [acceptance checklist](koningkoffie-keystone/ACCEPTANCE.md) for on-device checks.
+
 ## Support
 
 There is no support department. There is a person with a browser, several open tabs, and a growing suspicion that this could have been simpler.
@@ -90,7 +120,7 @@ Found a way to turn this into a subscription platform? Please close the tab.
 
 ## Credit where it's due
 
-The actual applications are built by the people behind [Reactive Resume](https://github.com/amruthpillai/reactive-resume), [Tdarr](https://tdarr.io), [Checkmate](https://github.com/bluewave-labs/Checkmate), and [Capture](https://github.com/bluewave-labs/capture). [Umbrel](https://umbrel.com) provides the platform.
+The actual applications are built by the people behind [Reactive Resume](https://github.com/reactive-resume/reactive-resume), [Tdarr](https://tdarr.io), [Checkmate](https://github.com/bluewave-labs/Checkmate), [Capture](https://github.com/bluewave-labs/capture), and [Keystone](https://github.com/seeARMS/keystone). [Umbrel](https://umbrel.com) provides the platform.
 
 I provide the packaging, the coffee, and another place for a configuration error to occur.
 
