@@ -486,9 +486,9 @@ environment:
     note: "Log verbosity. DEBUG produces more detailed diagnostic output."
 category: automation
 name: Keystone
-version: "0.1.9"
+version: "0.1.10"
 tagline: Unlock local AI for UniFi Protect
-icon: https://raw.githubusercontent.com/seeARMS/keystone/v0.1.9/docs/images/icon.svg
+icon: https://raw.githubusercontent.com/seeARMS/keystone/v0.1.10/docs/images/icon.svg
 description: >-
   Install and open Keystone to complete guided network setup. Enter Protect’s
   address and an unused Keystone IP, then restart the app from Umbrel.
@@ -516,14 +516,14 @@ description: >-
   Physical Umbrel acceptance testing is required before relying on this package
   in production. Optional face models require separate licensing consideration.
 releaseNotes: >-
-  Updated Keystone from 0.1.7 to 0.1.9. Improves AI Port tracking and snapshots,
-  Find Anything indexing and Intel embedding fallback, and adds Prometheus
-  metrics and optional YuNet/SFace face models. Includes localized captions
-  and fixes for AI Summaries. Guided setup, Umbrel feature settings and local
-  PostgreSQL 17 remain configured. Saved configuration, network settings and
-  adoption state are preserved. Back up app data before upgrading and verify
-  Protect adoption, search and enabled features afterwards.
-  Release details: https://github.com/seeARMS/keystone/releases/tag/v0.1.9
+  Updated Keystone from 0.1.9 to 0.1.10. AI Port shares one RTSP session per
+  camera and improves stream compatibility. Adds camera and object filters
+  for captions, suppresses repeated plate reads from parked cars, and improves
+  Intel CPU fallback. Fixes root-owned state files and tightens PostgreSQL
+  runtime roles. Guided setup, existing Umbrel controls and PostgreSQL 17
+  remain configured. Back up app data before upgrading and verify Protect
+  adoption, search and enabled features afterwards.
+  Release details: https://github.com/seeARMS/keystone/releases/tag/v0.1.10
 
 developer: seeARMS and Keystone contributors
 website: https://keystone.armstr.ng

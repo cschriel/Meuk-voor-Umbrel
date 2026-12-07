@@ -50,7 +50,7 @@ def image_check(image):
     config, _ = fetch("blobs/" + manifest["config"]["digest"])
     require(config["architecture"] == "amd64" and config["os"] == "linux", "Unexpected image architecture")
     require(config["config"]["Entrypoint"] == ["tini", "--", "/app/docker/aio-entrypoint.sh"], "Upstream entrypoint changed")
-    require(config["config"]["Labels"]["org.opencontainers.image.revision"] == "7945e12dfab604fdabc5f3c5bb9ce826cb3ba0b7", "Unexpected upstream source revision")
+    require(config["config"]["Labels"]["org.opencontainers.image.revision"] == "29732e0533e911b6fdba8701f54e6959cad4c3fc", "Unexpected upstream source revision")
     print("GHCR: version tag, digest, amd64, source revision and AIO entrypoint verified")
 
 
@@ -65,7 +65,7 @@ def main():
     require(manifest["storage"] == {"dataRoot": "data"}, "Movable persistent data root missing")
     require(manifest["permissions"] == ["GPU"], "Native GPU permission missing")
     require(manifest["dependencies"] == [], "Unexpected required app dependency")
-    require(manifest["version"] == "0.1.9", "Unexpected package version")
+    require(manifest["version"] == "0.1.10", "Unexpected package version")
     for key in ["name", "tagline", "description", "developer", "website", "repo", "support", "icon", "submitter", "submission"]:
         require(isinstance(manifest.get(key), str) and manifest[key], "Missing manifest field: " + key)
     port = manifest["port"]
@@ -77,7 +77,7 @@ def main():
     require(compose["services"]["app_proxy"] == {"environment": {"APP_HOST": "koningkoffie-keystone_setup_1", "APP_PORT": 8088}}, "Dashboard proxy/auth contract changed")
     server = compose["services"]["server"]
     require(server["platform"] == "linux/amd64", "Intel image requires linux/amd64")
-    require(re.fullmatch(r"ghcr.io/seearms/keystone-aio:0\.1\.9-intel@sha256:[a-f0-9]{64}", server["image"]), "Image must be versioned and pinned")
+    require(re.fullmatch(r"ghcr.io/seearms/keystone-aio:0\.1\.10-intel@sha256:[a-f0-9]{64}", server["image"]), "Image must be versioned and pinned")
     require(not any(key in server for key in ["ports", "network_mode", "privileged", "devices", "build", "container_name"]), "Unexpected host exposure or installer override")
     require(server["cap_drop"] == ["ALL"] and set(server["cap_add"]) == {"CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID", "KILL", "NET_BIND_SERVICE"}, "Unexpected capabilities")
     require(compose["include"] == ["${APP_DATA_DIR}/network-definition.yml"], "Network definitions must be package-local")

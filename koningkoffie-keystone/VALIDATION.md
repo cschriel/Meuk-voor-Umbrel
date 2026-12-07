@@ -1,14 +1,14 @@
 # Validation record
 
-Assessment date: 2026-12-06. Package: `koningkoffie-keystone`, version 0.1.9, Keystone 0.1.9 Intel AIO, source `7945e12dfab604fdabc5f3c5bb9ce826cb3ba0b7`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
+Assessment date: 2026-12-07. Package: `koningkoffie-keystone`, version 0.1.10, Keystone 0.1.10 Intel AIO, source `29732e0533e911b6fdba8701f54e6959cad4c3fc`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
 
-## 0.1.9 update verification
+## 0.1.10 update verification
 
-- Verified the GHCR version tag and index digest `sha256:eae7f2ac2c0252ccc01c16b70caed6ea12d7065d0e35398f0350465cbed50d2a`, Linux amd64 child manifest, AIO entrypoint and OCI source revision against the exact release checkout.
-- Reviewed changes from 0.1.7 in the AIO entrypoint, PostgreSQL initialization, Intel Dockerfile, configuration schema and model notices. The package continues to use bundled PostgreSQL 17; the new external-database mode is not configured. Existing database starts only ensure the required password-rotation role/grant.
-- All 39 existing behavioral tests passed against 0.1.9, including real localhost HTTP/WebSocket setup and proxy tests, all 107 advertised settings/defaults, existing configuration preservation and persistent-state checks.
+- Verified the GHCR version tag and index digest `sha256:3f267d12e367cc6d219d7b8f6c3f887f8a2fb13b05844a231e053c0ef530ccb9`, Linux amd64 child manifest, AIO entrypoint and OCI source revision against the exact release checkout.
+- Reviewed changes from 0.1.9 in the AIO entrypoint, PostgreSQL initialization, configuration schema and model notices. The Dockerfiles and Intel installation script are unchanged; bundled PostgreSQL remains version 17. On startup, the runtime role loses CREATEROLE/ADMIN and receives SET-only membership for password rotation. Root-owned state-file repair excludes the database and configuration.
+- All 39 existing behavioral tests passed against 0.1.10, including real localhost HTTP/WebSocket setup and proxy tests, all 107 advertised settings/defaults, existing configuration preservation and persistent-state checks. The HTTP tests required execution outside the sandbox to permit loopback listeners.
 - The package validator passed fresh, configured, invalid and legacy Compose rendering, preservation of Umbrel GPU/storage patches, manifest/template checks and live image verification. Python 3.12.16 and standalone Docker Compose 2.40.3 were used on macOS arm64.
-- No default feature switches, user configuration, stored identity or network settings were changed by this package update. The upstream NOTICE was refreshed for optional YuNet/SFace models.
+- No package feature defaults or network settings were changed. Upstream now suppresses repeated stationary plate reads for one hour when LPR is enabled; the default embedding model is unchanged. The upstream NOTICE was refreshed for optional LAION embeddings; the bundled icon and license match this release.
 
 These are package/configuration checks. No Docker daemon, physical Umbrel, Protect adoption or GPU inference was available for this update; fresh-install and upgrade runtime acceptance remain outstanding. Historical operator reports below concern earlier package versions.
 

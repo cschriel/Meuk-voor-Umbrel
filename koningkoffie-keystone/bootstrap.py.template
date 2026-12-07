@@ -191,7 +191,7 @@ def load_settings() -> None:
                 print("Keystone: no Intel render node identified; video decoding will use CPU. Check GPU permissions and diagnostics.", flush=True)
         config = load_config(CONFIG)
     except (ValueError, TypeError, AttributeError, KeyError, yaml.YAMLError):
-        raise ConfigurationError("Invalid config.yaml or feature override. Check the configuration against Keystone 0.1.9; values are omitted to protect secrets.") from None
+        raise ConfigurationError("Invalid config.yaml or feature override. Check the configuration against Keystone 0.1.10; values are omitted to protect secrets.") from None
     require_persistent_paths(config)
     if not config.device.enabled or not config.embeddings.enabled or config.embeddings.backend != "clip":
         raise ConfigurationError("This package requires the AI Key and local CLIP embeddings. Keep device.enabled and embeddings.enabled true, backend clip.")
