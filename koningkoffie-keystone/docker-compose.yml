@@ -5,7 +5,7 @@ services:
       APP_HOST: koningkoffie-keystone_setup_1
       APP_PORT: 8088
   server:
-    image: ghcr.io/seearms/keystone-aio:0.1.10-intel@sha256:3f267d12e367cc6d219d7b8f6c3f887f8a2fb13b05844a231e053c0ef530ccb9
+    image: ghcr.io/seearms/keystone-aio:0.1.11-intel@sha256:7fb8834923eb8c00181c878f119c3ab6418ebec6e91bdef4f98a5b3512551543
     platform: linux/amd64
     restart: unless-stopped
     stop_grace_period: 2m
@@ -55,7 +55,7 @@ services:
       setup:
         condition: service_started
   setup:
-    image: ghcr.io/seearms/keystone-aio:0.1.10-intel@sha256:3f267d12e367cc6d219d7b8f6c3f887f8a2fb13b05844a231e053c0ef530ccb9
+    image: ghcr.io/seearms/keystone-aio:0.1.11-intel@sha256:7fb8834923eb8c00181c878f119c3ab6418ebec6e91bdef4f98a5b3512551543
     platform: linux/amd64
     user: 1000:1000
     restart: unless-stopped

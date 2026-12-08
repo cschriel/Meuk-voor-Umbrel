@@ -1,14 +1,14 @@
 # Validation record
 
-Assessment date: 2026-12-07. Package: `koningkoffie-keystone`, version 0.1.10, Keystone 0.1.10 Intel AIO, source `29732e0533e911b6fdba8701f54e6959cad4c3fc`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
+Assessment date: 2026-12-08. Package: `koningkoffie-keystone`, version 0.1.11, Keystone 0.1.11 Intel AIO, source `714708de48aff328ab8c4706e5e2c11ace8779ac`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
 
-## 0.1.10 update verification
+## 0.1.11 update verification
 
-- Verified the GHCR version tag and index digest `sha256:3f267d12e367cc6d219d7b8f6c3f887f8a2fb13b05844a231e053c0ef530ccb9`, Linux amd64 child manifest, AIO entrypoint and OCI source revision against the exact release checkout.
-- Reviewed changes from 0.1.9 in the AIO entrypoint, PostgreSQL initialization, configuration schema and model notices. The Dockerfiles and Intel installation script are unchanged; bundled PostgreSQL remains version 17. On startup, the runtime role loses CREATEROLE/ADMIN and receives SET-only membership for password rotation. Root-owned state-file repair excludes the database and configuration.
-- All 39 existing behavioral tests passed against 0.1.10, including real localhost HTTP/WebSocket setup and proxy tests, all 107 advertised settings/defaults, existing configuration preservation and persistent-state checks. The HTTP tests required execution outside the sandbox to permit loopback listeners.
+- Verified the GHCR version tag and index digest `sha256:7fb8834923eb8c00181c878f119c3ab6418ebec6e91bdef4f98a5b3512551543`, Linux amd64 child manifest, AIO entrypoint and OCI source revision against the exact release checkout.
+- Reviewed changes from 0.1.10 in the AIO entrypoint, PostgreSQL peer handling, configuration schema, Intel installer and model support. The Dockerfiles are unchanged and bundled PostgreSQL remains version 17. YAML trusted peers now also apply to PostgreSQL. The Intel installer adds a drivers-only mode for native installs; the image also gains the optional OpenVINO GenAI dependency.
+- All 39 existing behavioral tests passed against 0.1.11, including real localhost HTTP/WebSocket setup and proxy tests, all 107 advertised settings/defaults, existing configuration preservation and persistent-state checks. The HTTP tests required execution outside the sandbox to permit loopback listeners.
 - The package validator passed fresh, configured, invalid and legacy Compose rendering, preservation of Umbrel GPU/storage patches, manifest/template checks and live image verification. Python 3.12.16 and standalone Docker Compose 2.40.3 were used on macOS arm64.
-- No package feature defaults or network settings were changed. Upstream now suppresses repeated stationary plate reads for one hour when LPR is enabled; the default embedding model is unchanged. The upstream NOTICE was refreshed for optional LAION embeddings; the bundled icon and license match this release.
+- Updated the displayed historical-event queue default from 32 to 50 to match upstream. Backfill, AI Port, translation and captions remain disabled by default; existing configuration is preserved. Documented the second RTSP session for ONVIF substreams and its opt-out. The bundled NOTICE, license and icon match this release. No published upstream security advisories were listed at review time.
 
 These are package/configuration checks. No Docker daemon, physical Umbrel, Protect adoption or GPU inference was available for this update; fresh-install and upgrade runtime acceptance remain outstanding. Historical operator reports below concern earlier package versions.
 
@@ -32,9 +32,9 @@ Environment: macOS arm64, isolated Python 3.12 environment and standalone Docker
 - Behavioral tests covering same-VLAN input validation, malformed/host/broadcast addresses, shell-injection rejection, moved data root exports, dashboard binding/allowlist enforcement, route rejection, exclusive config seeding, preserved user bytes, symlink rejection, persistent-path enforcement, partial/wrong-major database rejection, corrupt identity rejection, idle/error shutdown and selection of a non-default Intel render node.
 - Additional regressions cover source-bound connection errors/TLS failures, retry-in-place and recovery, atomic report storage, neighbor selection and stale-report rejection. The Compose validator checks the deterministic managed-network MAC.
 - Default settings parsed by Keystone's actual release configuration loader, with every supplied YAML key and upstream environment variable checked against its schema/source.
-- Read-only GHCR verification: version tag and index digest match, Linux amd64 manifest exists, published entrypoint is the expected AIO supervisor, OCI source revision matches the release. `latest-intel` was separately checked during research and matched, but is not used by the package.
+- Read-only GHCR verification: version tag and index digest match, Linux amd64 manifest exists, published entrypoint is the expected AIO supervisor, OCI source revision matches the release. The package does not use `latest-intel`.
 
-Browser automation was unavailable during this revision; rendered layout and browser JavaScript interaction still need visual testing. HTTP handlers and proxy behavior were exercised through real localhost connections.
+Browser visual checks were not run for this revision; rendered layout and browser JavaScript interaction still need visual testing. HTTP handlers and proxy behavior were exercised through real localhost connections.
 
 The repository has no shared `npm run lint:apps` command. The new app-specific validator uses the actual Compose CLI plus explicit Umbrel 2.0.1 packaging checks. These are static checks, not a substitute for the official runtime testing workflow. CI runs these checks on pushes and pull requests. The physical lifecycle remains unverified.
 

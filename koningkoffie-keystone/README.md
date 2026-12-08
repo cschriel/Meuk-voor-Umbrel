@@ -6,17 +6,17 @@ Unlock local AI for UniFi Protect. This community package runs Keystone's virtua
 
 **Validation status:** configuration, package and source-level tests have been run locally. Installation, browser access, adoption, Intel acceleration, reboot, upgrade and recovery have **not** been tested on a physical Umbrel. Follow [ACCEPTANCE.md](ACCEPTANCE.md) before relying on this package. This is not a claim of production runtime certification.
 
-Keystone is an unofficial community project, not affiliated with, endorsed by or sponsored by Ubiquiti. Upstream: [seeARMS/keystone](https://github.com/seeARMS/keystone), [website](https://keystone.armstr.ng/). Code and the included 256×256 SVG mark come from release 0.1.10 under Apache-2.0; see [LICENSE.upstream](LICENSE.upstream) and [NOTICE.upstream](NOTICE.upstream). The manifest uses the version-pinned upstream icon URL, matching this store's existing convention.
+Keystone is an unofficial community project, not affiliated with, endorsed by or sponsored by Ubiquiti. Upstream: [seeARMS/keystone](https://github.com/seeARMS/keystone), [website](https://keystone.armstr.ng/). Code and the included 256×256 SVG mark come from release 0.1.11 under Apache-2.0; see [LICENSE.upstream](LICENSE.upstream) and [NOTICE.upstream](NOTICE.upstream). The manifest uses the version-pinned upstream icon URL, matching this store's existing convention.
 
 ## Architecture
 
-Package revision **0.1.10** reuses the official upstream image for two containers: `server` runs Keystone and PostgreSQL 17/pgvector with the upstream supervisor; `setup` runs a small setup page and dashboard proxy using Python/aiohttp already present in that image. No custom image is built:
+Package revision **0.1.11** reuses the official upstream image for two containers: `server` runs Keystone and PostgreSQL 17/pgvector with the upstream supervisor; `setup` runs a small setup page and dashboard proxy using Python/aiohttp already present in that image. No custom image is built:
 
 ```text
-ghcr.io/seearms/keystone-aio:0.1.10-intel@sha256:3f267d12e367cc6d219d7b8f6c3f887f8a2fb13b05844a231e053c0ef530ccb9
+ghcr.io/seearms/keystone-aio:0.1.11-intel@sha256:7fb8834923eb8c00181c878f119c3ab6418ebec6e91bdef4f98a5b3512551543
 ```
 
-The release image is Linux amd64, based on source commit `29732e0533e911b6fdba8701f54e6959cad4c3fc`. Standard `keystone` would require a separate PostgreSQL container. The AIO design keeps Protect's management and search endpoints on one address without a custom image.
+The release image is Linux amd64, based on source commit `714708de48aff328ab8c4706e5e2c11ace8779ac`. Standard `keystone` would require a separate PostgreSQL container. The AIO design keeps Protect's management and search endpoints on one address without a custom image.
 
 ```mermaid
 flowchart LR
@@ -46,7 +46,7 @@ Host networking would conflict with existing listeners; bridge-only publishing d
 
 ## Install and configure
 
-1. Refresh the **Koning Koffie** community store and install **Keystone 0.1.10**. If the earlier installation failed before setup, refresh the store and retry; no network cleanup or SSH preparation is needed.
+1. Refresh the **Koning Koffie** community store and install **Keystone 0.1.11**. If the earlier installation failed before setup, refresh the store and retry; no network cleanup or SSH preparation is needed.
 2. Open Keystone from the Umbrel home screen. Keep **Require Umbrel login** enabled. Before configuration, only the setup page runs; the backend waits without initializing PostgreSQL, device identity or model downloads.
 3. Select the detected wired LAN. The package reads existing host IPv4 addresses and default routes to fill in the interface, subnet and gateway. It never creates a VLAN, changes an interface, changes the host firewall or alters another app’s network.
 4. Enter the UDM Pro’s **Protect IP** and a distinct **unused Keystone IP** on that LAN. Choose an address outside DHCP allocation or already excluded. Verify existing assignments in your network’s client/IP records; a failed ping does not prove availability. The virtual AI Key MAC is not Docker’s Ethernet MAC, so a DHCP reservation for that identity does not allocate this address.
@@ -63,7 +63,7 @@ Managed LAN attachments use a fixed, locally administered MAC derived from the s
 
 Before starting PostgreSQL/Keystone, the adapter checks Protect's configured control port (normally TCP 7442), including its TLS handshake, from the container's configured LAN IP. On failure it checks TCP 443 as an additional diagnostic, writes `network-status.json`, and retries in the same process after 15 seconds. The setup page displays the result and the controller's ARP neighbor state when available. It does not scan the LAN, change trust pins, bypass upstream authentication, or send credentials. These are timestamped startup measurements, not continuous monitoring. A successful probe is not proof of adoption, GPU operation or Find Anything.
 
-If you see many UniFi clients for Keystone's IP, stop the old app version through Umbrel, update to 0.1.10, and open `/umbrel-setup` after starting it. Confirm the current client uses the fixed MAC. If Protect remains unreachable, use the displayed connection/neighbor results to investigate an IP conflict, filtering or controller availability; the package does not automatically change UniFi policies or remove client entries. A configured backend waiting for connectivity is intentionally unhealthy until its real services start.
+If you see many UniFi clients for Keystone's IP, stop the old app version through Umbrel, update to 0.1.11, and open `/umbrel-setup` after starting it. Confirm the current client uses the fixed MAC. If Protect remains unreachable, use the displayed connection/neighbor results to investigate an IP conflict, filtering or controller availability; the package does not automatically change UniFi policies or remove client entries. A configured backend waiting for connectivity is intentionally unhealthy until its real services start.
 
 The **Compare Docker networks** button on `/umbrel-setup` performs plain TCP checks to the active controller on 443 and 7442 from the setup container, which uses only Umbrel’s normal bridge. It displays those results alongside the latest timestamped server/macvlan startup report. It neither changes network configuration nor accepts arbitrary target addresses/ports. Bridge success with macvlan failure narrows the issue to the macvlan/source-IP path, but does not distinguish Docker/NIC behavior from source-specific filtering or stale gateway neighbor state. The two measurements are not simultaneous. The UI distinguishes TCP-established/TLS-timeout from a TCP-connect timeout.
 
@@ -73,7 +73,7 @@ Existing installations created with the earlier manual helper keep their externa
 
 The upstream dashboard displays status/history; it does not edit configuration. The package’s `/umbrel-setup` page manages network settings only. Umbrel 2.0.1 exposes 107 feature and tuning controls under **Keystone → App Settings → Advanced → Environment Variables**. Boolean settings have true/false choices, enumerated settings have dropdowns, and other values have text fields. Save changes and let Umbrel restart the app. Saved environment overrides take precedence over YAML. Clearing a text field or selecting the dropdown's displayed default removes the override and returns control to the existing YAML; the displayed defaults describe a fresh installation, not custom YAML values.
 
-Settings that upstream does not expose through environment variables, structured settings (such as per-camera context), and credentials remain in `data/config.yaml`. Umbrel 2.0.1 environment fields are plain text, so this package does not advertise password or API-key fields. The package seeds it once, never overwrites it during updates, and restricts it to root and Keystone's group (`0640`, GID 10001). Edit with an authorized administrative editor, then restart through Umbrel. Do not commit this file or copy secrets into the manifest. Use [the exact 0.1.10 schema](https://github.com/seeARMS/keystone/blob/v0.1.10/config.example.yaml); configuration on upstream `main` can include unreleased features.
+Settings that upstream does not expose through environment variables, structured settings (such as per-camera context), and credentials remain in `data/config.yaml`. Umbrel 2.0.1 environment fields are plain text, so this package does not advertise password or API-key fields. The package seeds it once, never overwrites it during updates, and restricts it to root and Keystone's group (`0640`, GID 10001). Edit with an authorized administrative editor, then restart through Umbrel. Do not commit this file or copy secrets into the manifest. Use [the exact 0.1.11 schema](https://github.com/seeARMS/keystone/blob/v0.1.11/config.example.yaml); configuration on upstream `main` can include unreleased features.
 
 | Feature | Initial setting |
 |---|---|
@@ -94,11 +94,11 @@ For all-software operation, set `KEYSTONE_ACCEL_ENABLED` to `false` in Umbrel se
 
 **Face model licensing:** InsightFace pretrained weights are restricted to non-commercial research; household use is not automatically licensed. Face recognition and automatic face model download are both disabled. Obtain appropriate rights, then either supply the matching, upstream-checksummed weights or explicitly enable `KEYSTONE_FACES_AUTO_DOWNLOAD`. The package does not accept model terms for you. CLIP weights are MIT; optional LPR uses Apache-2.0/MIT models. See upstream NOTICE for the full list.
 
-Keystone 0.1.10 also supports YuNet detection and SFace recognition. Select `faces.detector: yunet` and `faces.recognizer: sface` in `data/config.yaml` to use these optional OpenCV Zoo models; upstream identifies their licenses as MIT and Apache-2.0 respectively. The default InsightFace models and disabled face-download setting are unchanged. See [NOTICE.upstream](NOTICE.upstream) for attribution and model sources.
+Keystone 0.1.11 also supports YuNet detection and SFace recognition. Select `faces.detector: yunet` and `faces.recognizer: sface` in `data/config.yaml` to use these optional OpenCV Zoo models; upstream identifies their licenses as MIT and Apache-2.0 respectively. The default InsightFace models and disabled face-download setting are unchanged. See [NOTICE.upstream](NOTICE.upstream) for attribution and model sources.
 
 ### Enable face recognition from Umbrel
 
-1. Update to package **0.1.10** and open **App Settings → Advanced → Environment Variables**.
+1. Update to package **0.1.11** and open **App Settings → Advanced → Environment Variables**.
 2. Set `KEYSTONE_FACES_ENABLED` to `true`. If compatible weights are not installed and you have the appropriate model rights, also set `KEYSTONE_FACES_AUTO_DOWNLOAD` to `true`.
 3. Save and allow Umbrel to restart Keystone. The first use may need time to download and load models; check the dashboard and app logs for progress or errors.
 4. In Protect, enable Face Recognition for the intended cameras: Legacy Camera Enhancement for compatible G4/G5 cameras, or face smart detections for AI Port cameras. `KEYSTONE_FACES_NATIVE_PROTECT` defaults to `true`. Protect can manage names in its Faces gallery without a manually populated Keystone gallery.
@@ -146,7 +146,7 @@ The settings list covers the supported environment controls for these features, 
 
 1. Open **UniFi Protect → UniFi Devices** and discover the new AI Key.
 2. Adopt it. Upstream preserves Protect's enrollment protocol, initial factory enrollment behavior and rotated credentials. There is no package-created static database password.
-3. Enable **Basic Understanding** in Protect's Intelligence settings and select the intended cameras. On Protect 7.4, upstream notes that toggling Basic Understanding off/on and applying, or choosing Selected Only, may be needed. Labels differ on 7.3; see [upstream instructions](https://github.com/seeARMS/keystone/tree/v0.1.10#after-adopting-in-protect).
+3. Enable **Basic Understanding** in Protect's Intelligence settings and select the intended cameras. On Protect 7.4, upstream notes that toggling Basic Understanding off/on and applying, or choosing Selected Only, may be needed. Labels differ on 7.3; see [upstream instructions](https://github.com/seeARMS/keystone/tree/v0.1.11#after-adopting-in-protect).
 4. Trigger a new camera event and search for it in Find Anything. Existing historical events are not backfilled by default. AI Port is optional for third-party/legacy cameras; native smart-detection cameras can use AI Key alone.
 5. Check adoption and search separately. Successful adoption does not prove PostgreSQL access or valid embeddings.
 
@@ -175,11 +175,11 @@ Verify all of the following independently:
 - If `intel_gpu_top` is already available, an authorized administrator can use `sudo intel_gpu_top` to correlate render/compute and video-engine activity with those jobs. Installing monitoring tools or running additional privileged containers is outside this package. Dashboard per-model/camera diagnostics and logs remain available without a monitoring stack.
 - Run a Jellyfin transcode at the same time and compare playback, dropped frames, latency and resource usage. Confirm Zoraxy's existing routes still work. Check `docker stats --no-stream` and disk growth over representative events; no N150 performance numbers are claimed here.
 
-Inference and video decode have separate CPU fallbacks. Upstream 0.1.10 isolates unsafe OpenVINO device probing and bounds GPU-loss restarts before falling back to CPU. Do not respond to a GPU problem by granting privileged mode or changing device permissions globally.
+Inference and video decode have separate CPU fallbacks. Upstream 0.1.11 isolates unsafe OpenVINO device probing and bounds GPU-loss restarts before falling back to CPU. Do not respond to a GPU problem by granting privileged mode or changing device permissions globally.
 
 ## Home Assistant, MQTT and webhooks
 
-Home Assistant is optional. No broker is installed. In 0.1.10, notifications are emitted from **caption processing**, not a universal camera-event feed. With descriptions disabled, enabling a notifier alone does not guarantee delivery. Configure an optional vision endpoint deliberately and test a newly captioned event; this may send imagery to that endpoint. Leave the provider disabled to keep the default entirely local without VLM services.
+Home Assistant is optional. No broker is installed. In 0.1.11, notifications are emitted from **caption processing**, not a universal camera-event feed. With descriptions disabled, enabling a notifier alone does not guarantee delivery. Configure an optional vision endpoint deliberately and test a newly captioned event; this may send imagery to that endpoint. Leave the provider disabled to keep the default entirely local without VLM services.
 
 An HTTPS Home Assistant webhook is the preferred secure supported path when the endpoint has a certificate trusted by the container. Store the secret webhook URL in `config.yaml`; do not disable certificate validation. Upstream also supports `notifier.webhook_headers` for endpoint authentication where applicable. A Home Assistant automation can use:
 
@@ -212,7 +212,7 @@ actions:
       message: "{{ trigger.payload_json.description }}"
 ```
 
-**Upstream limitation:** the 0.1.10 MQTT client has username/password support but no TLS context option. Setting port 8883 does not enable TLS. Do not send sensitive credentials/event data across an untrusted network with it. Use HTTPS webhooks or a separately reviewed transport solution when encryption is required. Neither integration is enabled automatically.
+**Upstream limitation:** the 0.1.11 MQTT client has username/password support but no TLS context option. Setting port 8883 does not enable TLS. Do not send sensitive credentials/event data across an untrusted network with it. Use HTTPS webhooks or a separately reviewed transport solution when encryption is required. Neither integration is enabled automatically.
 
 ## Storage, security and operations
 
@@ -242,7 +242,7 @@ Use Umbrel's Start, Stop, Restart and Update controls. Umbrel autostarts enabled
 
 | Symptom | Check |
 |---|---|
-| Install fails before containers start | Confirm package 0.1.10, amd64, image download, free host UI port and the actual Umbrel app logs; no pre-created network is required |
+| Install fails before containers start | Confirm package 0.1.11, amd64, image download, free host UI port and the actual Umbrel app logs; no pre-created network is required |
 | Settings saved but setup still appears | Restart the app from Umbrel to apply the saved network settings |
 | Restart fails creating a network | Inspect the actual Compose error in Umbrel logs; check for overlapping Docker IPAM pools or unavailable parent interfaces; never prune unrelated networks |
 | Setup-required / unhealthy | Logs identify route, YAML, ownership, database or saved-identity problem; fix and restart in Umbrel |
@@ -292,7 +292,17 @@ Uninstalling in Umbrel removes app data and the app-owned network; back up first
 
 ## Updates and rollback
 
-Version **0.1.10** shares one RTSP session per AI Port camera, improves stream compatibility and adds camera/object filters for captions. Plate recognition suppresses repeat reads of parked cars for one hour by default; set `lpr.stationary_cooldown_seconds: 0` in `data/config.yaml` to disable this behavior. The Intel image uses ONNX Runtime CPU fallback when no usable Intel GPU is available. Startup repairs root-owned state files while excluding PostgreSQL and configuration, and tightens the runtime database role. New options, including the optional LAION Find Anything model, are documented in the [0.1.10 example configuration](https://github.com/seeARMS/keystone/blob/v0.1.10/config.example.yaml). The default embedding model and the existing 107 Umbrel controls are unchanged. This package continues to use bundled PostgreSQL 17 and the Intel image. Take a cold backup before upgrading, then verify existing adoption, search and enabled features using [ACCEPTANCE.md](ACCEPTANCE.md).
+Version **0.1.11** improves AI Port detection timing, native camera substreams, stalled-camera recovery and parked-plate suppression. It adds search-database diagnostics, optional Dutch/German/French Find Anything translation and built-in OpenVINO captions. The Intel image continues to bundle PostgreSQL 17. Existing YAML, adoption identity and saved settings are preserved; the existing 107 Umbrel controls remain available.
+
+Upgrade changes to review:
+
+- ONVIF-paired AI Port cameras now open a second RTSP session for the camera's H.264 substream. If a camera has session limits or stutters, set `aiport.substream_discovery: false` in `data/config.yaml` and restart Keystone. Verify Protect's main, Medium and Low views after upgrading.
+- The default historical-event queue increases from 32 to 50, matching one Protect batch. Historical backfill remains disabled by default; an explicit saved queue limit still takes precedence.
+- `controller.trusted_peers` in YAML now also applies to bundled PostgreSQL. Review any existing entries before upgrading; the package's fresh default remains an empty list.
+- For optional Dutch search, add `search.language: nl` and `search.translation.enabled: true` using nested YAML mappings in `data/config.yaml`. The default dictionary backend runs locally. `de`, `fr` and `auto` are also supported; English remains the default. See the [release configuration](https://github.com/seeARMS/keystone/blob/v0.1.11/config.example.yaml).
+- Optional local captions can be configured in YAML with `vision.provider: openvino` and `vision.model: qwen3-vl-2b`, `qwen3-vl-4b` or `qwen3-vl-8b`. Clear any saved Umbrel provider/model overrides first. The model downloads on first use and needs additional memory, storage and compute; captions remain disabled by default. Test resource use alongside other apps before enabling them routinely.
+
+Take a cold backup before upgrading, then verify existing adoption, search and enabled features using [ACCEPTANCE.md](ACCEPTANCE.md).
 
 1. Review [stable releases](https://github.com/seeARMS/keystone/releases), Dockerfiles/entrypoint, config schema, database version/migrations, security advisories and model licenses. Compare the release tag, not `main`.
 2. Verify the real `X.Y.Z-intel` tag in GHCR and its amd64 platform, source revision and index digest. Versioned Intel tags must be verified each time.
@@ -309,9 +319,9 @@ Run from the repository root with Python 3.12+, Bash, jq and a Docker Compose CL
 ```sh
 python3 -m venv /tmp/keystone-validation
 /tmp/keystone-validation/bin/pip install -r .github/scripts/requirements-keystone-validation.txt
-git clone --depth 1 --branch v0.1.10 https://github.com/seeARMS/keystone.git /tmp/keystone-validation-source
+git clone --depth 1 --branch v0.1.11 https://github.com/seeARMS/keystone.git /tmp/keystone-validation-source
 git -C /tmp/keystone-validation-source rev-parse HEAD
-# Must be 29732e0533e911b6fdba8701f54e6959cad4c3fc.
+# Must be 714708de48aff328ab8c4706e5e2c11ace8779ac.
 KEYSTONE_UPSTREAM_SOURCE=/tmp/keystone-validation-source \
   /tmp/keystone-validation/bin/python -m unittest discover -s .github/scripts -p 'test_keystone*.py' -v
 /tmp/keystone-validation/bin/python .github/scripts/validate_keystone.py --check-image
@@ -320,6 +330,6 @@ git diff --check
 
 Set `COMPOSE_COMMAND` to a standalone Compose CLI path if necessary. The workflow performs static/configuration checks and localhost HTTP setup/proxy tests, with read-only repository permissions. It never deploys, commits or publishes. [ACCEPTANCE.md](ACCEPTANCE.md) records the remaining physical checks.
 
-Architectural references: upstream [Compose](https://github.com/seeARMS/keystone/blob/v0.1.10/docker-compose.yml), [Intel overlay](https://github.com/seeARMS/keystone/blob/v0.1.10/docker-compose.intel.yml), [AI Port macvlan](https://github.com/seeARMS/keystone/blob/v0.1.10/docker-compose.aiport.yml), [setup script](https://github.com/seeARMS/keystone/blob/v0.1.10/scripts/setup-compose.py), [AIO entrypoint](https://github.com/seeARMS/keystone/blob/v0.1.10/docker/aio-entrypoint.sh), [Home Assistant wrapper](https://github.com/seeARMS/keystone/blob/v0.1.10/home-assistant/keystone/run.py), [Unraid template](https://github.com/seeARMS/keystone/blob/v0.1.10/unraid/keystone.xml), [Umbrel 2.0.1 lifecycle](https://github.com/getumbrel/umbrel/blob/2.0.1/packages/umbreld/source/modules/apps/legacy-compat/app-script), [gateway routing](https://github.com/getumbrel/umbrel/blob/2.0.1/packages/umbreld/source/modules/lan-ingress/lan-ingress.ts).
+Architectural references: upstream [Compose](https://github.com/seeARMS/keystone/blob/v0.1.11/docker-compose.yml), [Intel overlay](https://github.com/seeARMS/keystone/blob/v0.1.11/docker-compose.intel.yml), [AI Port macvlan](https://github.com/seeARMS/keystone/blob/v0.1.11/docker-compose.aiport.yml), [setup script](https://github.com/seeARMS/keystone/blob/v0.1.11/scripts/setup-compose.py), [AIO entrypoint](https://github.com/seeARMS/keystone/blob/v0.1.11/docker/aio-entrypoint.sh), [Home Assistant wrapper](https://github.com/seeARMS/keystone/blob/v0.1.11/home-assistant/keystone/run.py), [Unraid template](https://github.com/seeARMS/keystone/blob/v0.1.11/unraid/keystone.xml), [Umbrel 2.0.1 lifecycle](https://github.com/getumbrel/umbrel/blob/2.0.1/packages/umbreld/source/modules/apps/legacy-compat/app-script), [gateway routing](https://github.com/getumbrel/umbrel/blob/2.0.1/packages/umbreld/source/modules/lan-ingress/lan-ingress.ts).
 
 Reviewed upstream limitations include [GPU startup crashes](https://github.com/seeARMS/keystone/issues/105) and [device groups](https://github.com/seeARMS/keystone/issues/112), addressed upstream; [macvlan deployment reports](https://github.com/seeARMS/keystone/issues/86); and unresolved [multiple-AI-Key search availability](https://github.com/seeARMS/keystone/issues/141) and [Protect feature visibility](https://github.com/seeARMS/keystone/issues/153). Do not promise multi-key failover, Deep Understanding, universal camera compatibility or measured N150 performance.
