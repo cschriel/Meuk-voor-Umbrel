@@ -486,9 +486,9 @@ environment:
     note: "Log verbosity. DEBUG produces more detailed diagnostic output."
 category: automation
 name: Keystone
-version: "0.1.11"
+version: "0.1.13"
 tagline: Unlock local AI for UniFi Protect
-icon: https://raw.githubusercontent.com/seeARMS/keystone/v0.1.11/docs/images/icon.svg
+icon: https://raw.githubusercontent.com/seeARMS/keystone/v0.1.13/docs/images/icon.svg
 description: >-
   Install and open Keystone to complete guided network setup. Enter Protect’s
   address and an unused Keystone IP, then restart the app from Umbrel.
@@ -516,16 +516,16 @@ description: >-
   Physical Umbrel acceptance testing is required before relying on this package
   in production. Optional face models require separate licensing consideration.
 releaseNotes: >-
-  Updated Keystone from 0.1.10 to 0.1.11. Improves AI Port detection timing,
-  substreams and stalled-camera recovery, and adds optional Dutch, German
-  and French Find Anything search and local OpenVINO captions. Adds search
-  database warnings and improves parked-plate suppression. ONVIF cameras
-  now use a second RTSP session for substreams; set aiport.substream_discovery
-  to false in data/config.yaml if the camera has session limits or stutters.
-  The historical-event queue default increases from 32 to 50; backfill stays
-  disabled by default. Back up app data before upgrading and verify Protect
-  adoption, search and enabled features afterwards.
-  Release details: https://github.com/seeARMS/keystone/releases/tag/v0.1.11
+  Updated Keystone from 0.1.11 to 0.1.13. Fixes Intel GPU startup memory
+  exhaustion and VA-API failures, improves AI Port timing under CPU load,
+  and fixes reconnect loops and Protect face alarms. Adds optional ONVIF
+  motion events, wildlife motion crops, Russian search and an OpenAI-compatible
+  plate reader. New optional features remain off unless configured.
+  The first upgrade from 0.1.11 may still show stream reconnect warnings
+  for about two minutes while Protect releases the old connection.
+  Back up app data before upgrading and verify Protect adoption, search,
+  Intel acceleration and enabled features afterwards.
+  Release details: https://github.com/seeARMS/keystone/releases/tag/v0.1.13
 
 developer: seeARMS and Keystone contributors
 website: https://keystone.armstr.ng

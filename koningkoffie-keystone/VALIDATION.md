@@ -1,6 +1,16 @@
 # Validation record
 
-Assessment date: 2026-12-08. Package: `koningkoffie-keystone`, version 0.1.11, Keystone 0.1.11 Intel AIO, source `714708de48aff328ab8c4706e5e2c11ace8779ac`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
+Assessment date: 2026-12-09. Package: `koningkoffie-keystone`, version 0.1.13, Keystone 0.1.13 Intel AIO, source `55bb6fb52b8ea5f7d608832955dfaff7d3bc6eb4`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
+
+## 0.1.13 update verification
+
+- Verified the GHCR version tag and index digest `sha256:748a2faf81aabe076a11fd6478c962c4091e6c7cb1495c475bd69a1d4d84506b`, Linux amd64 child manifest/configuration, AIO entrypoint and OCI source revision against the exact release checkout.
+- Reviewed changes from 0.1.11. The Dockerfiles and AIO entrypoint are unchanged, bundled PostgreSQL remains version 17, and configuration additions preserve the existing advertised defaults. The upstream aiohttp minimum increased to 3.12.8; the validation dependency is already 3.14.5. Bundled NOTICE, license and icon still match the release.
+- All 39 existing behavioral tests passed against 0.1.13, including real localhost HTTP/WebSocket setup and proxy tests, all 107 advertised settings/defaults, existing configuration preservation and persistent-state checks.
+- The package validator passed fresh, configured, invalid and legacy Compose rendering, preservation of Umbrel GPU/storage patches, manifest/template checks and live image verification. Python 3.14.9 and checksum-verified standalone Docker Compose 2.40.3 were used on macOS arm64. HTTP tests and registry verification ran outside the sandbox for loopback/network access.
+- Updated package/image pins, exact CI source revision and upgrade documentation. New ONVIF motion events, wildlife motion crops and remote plate reading remain opt-in through YAML; no existing user configuration is overwritten. Documented the first-upgrade stream reconnect delay and preserved Intel acceleration workarounds.
+
+These are package/configuration checks. No Docker daemon, physical Umbrel, Protect adoption or GPU inference was available for this update; fresh-install and upgrade runtime acceptance remain outstanding. The 0.1.11 record below is historical.
 
 ## 0.1.11 update verification
 
@@ -24,7 +34,7 @@ These are package/configuration checks. No Docker daemon, physical Umbrel, Prote
 
 ## Verified locally
 
-Environment: macOS arm64, isolated Python 3.12 environment and standalone Docker Compose 2.40.3 (download checksum verified). No Docker daemon or physical Intel GPU was available.
+Environment for the current update: macOS arm64, isolated Python 3.14.9 environment and standalone Docker Compose 2.40.3 (download checksum verified). No Docker daemon or physical Intel GPU was available. Earlier package validation used Python 3.12.
 
 - Real Docker Compose parsing of fresh, configured, invalid-settings and legacy-external-network models, including Umbrel’s gateway-only shape. Template regeneration preserves simulated native GPU and moved-storage patches.
 - YAML/manifest contract, app identifier, repository manifest-port conflicts, pinned image, explicit amd64 platform, two network paths, mounts, capabilities, required variables and shell/Python template syntax.
