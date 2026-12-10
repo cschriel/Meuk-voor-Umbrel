@@ -34,12 +34,12 @@ For when remembering which camera saw something has become a task for another co
 
 ### Packaged versions
 
-Versions checked against stable upstream releases on 9 December 2026. Each app's `umbrel-app.yml` records its packaged version.
+Versions checked against stable upstream releases on 10 December 2026. Each app's `umbrel-app.yml` records its packaged version.
 
 | App | Version |
 |---|---|
 | Reactive Resume | [6.1.2](https://github.com/reactive-resume/reactive-resume/releases/tag/v6.1.2) |
-| Tdarr | [3.11.00](https://github.com/HaveAGitGat/Tdarr/releases/tag/3.11.00) |
+| Tdarr | [3.12.00](https://github.com/HaveAGitGat/Tdarr/releases/tag/3.12.00) |
 | Checkmate | [4.2.1](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.1) |
 | Capture (included with Checkmate) | [2.0.1](https://github.com/bluewave-labs/capture/releases/tag/v2.0.1) |
 | Keystone | [0.1.13](https://github.com/seeARMS/keystone/releases/tag/v0.1.13) |
