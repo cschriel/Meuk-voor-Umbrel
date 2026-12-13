@@ -1,6 +1,16 @@
 # Validation record
 
-Assessment date: 2026-12-09. Package: `koningkoffie-keystone`, version 0.1.13, Keystone 0.1.13 Intel AIO, source `55bb6fb52b8ea5f7d608832955dfaff7d3bc6eb4`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
+Assessment date: 2026-12-13. Package: `koningkoffie-keystone`, version 0.1.14, Keystone 0.1.14 Intel AIO, source `1e7dfdd155f4f959447b659fe739777e9c88e2e7`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
+
+## 0.1.14 update verification
+
+- Checked stable GitHub releases for all store apps on 13 December 2026. Only Keystone has a newer release; Reactive Resume 6.1.2, Tdarr 3.12.00, Checkmate 4.2.1 and Capture 2.0.1 remain current.
+- Verified the GHCR version tag and index digest `sha256:5c2e424073973b7622f54ab82e90233e8259237d7bb7b5827a10ee058f296072`, Linux amd64 child manifest/configuration, AIO entrypoint and OCI source revision against the exact release checkout. Child manifest and configuration content hashes were also verified.
+- Compared the 0.1.13 and 0.1.14 Docker directory and configuration schema. Dockerfiles/AIO entrypoint are unchanged and bundled PostgreSQL remains version 17. All 107 advertised settings/defaults still match upstream. Bundled NOTICE, license and icon match the new release byte for byte.
+- All 39 existing behavioral tests passed against 0.1.14, including real localhost HTTP/WebSocket setup and proxy tests, configuration preservation and persistent-state checks. The package validator passed fresh, configured, invalid and legacy Compose rendering, preservation of Umbrel GPU/storage patches, manifest/template checks and live image verification. Python 3.14.9 and standalone Docker Compose 2.40.3 from the previous checksum-verified validation environment were reused. Tests and registry verification ran outside the sandbox for loopback/network access.
+- Updated package/image pins, exact CI source revision and upgrade documentation. Reviewed the upstream adoption-reset implementation and documented the Protect 7.4.118+ migration with TLS pins preserved, explicit maintenance entrypoint, stopped-app requirement and dry-run preview. The package does not automatically reset adopted identities or overwrite user YAML. Documented changed thumbnail ranking and notification payloads.
+
+These are package/configuration checks. No Docker daemon, physical Umbrel, Protect adoption or GPU inference was available for this update. The documented maintenance-container reset and physical fresh-install/upgrade acceptance remain untested. Earlier release records below are historical.
 
 ## 0.1.13 update verification
 
