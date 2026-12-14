@@ -2,7 +2,7 @@ manifestVersion: 1.3
 id: koningkoffie-tdarr
 category: media
 name: Tdarr
-version: "3.12.00"
+version: "3.13.00"
 tagline: Automate media transcoding and library health checks
 icon: https://raw.githubusercontent.com/HaveAGitGat/Tdarr/master/assets/tdarr-logo.svg
 description: >-
@@ -28,17 +28,19 @@ description: >-
   tasks and health checks. This package requires a /dev/dri device on the host;
   external nodes require additional configuration.
 releaseNotes: >-
-  Updated Tdarr from 3.11.00 to 3.12.00. Improves large-library performance,
-  fixes staged-file dispatch, adds Docker health checks and named API keys,
-  and expands the command-line tool. Some CLI commands and output have changed;
-  review scripts that use tdarr-cli before upgrading. Pause processing, let
+  Updated Tdarr from 3.12.00 to 3.13.00. Adds MCP support through Tools > MCP,
+  improves file-name anonymization in reports/logs, and includes security fixes.
+  The plugin Node.js runtime is now 24.22.3; ExifTool metadata has new fields
+  and changed GPS/time-zone values. Docker images no longer include npm, pip
+  or unused build tools. Review custom plugins/scripts that depend on these
+  tools or metadata before upgrading. Pause processing, let
   active jobs finish, then stop the app and back up its data. The internal
   CPU/GPU node, Intel GPU passthrough, shared downloads and Umbrel login remain
   configured. After upgrading, confirm the Umbrel node connects and test your
   plugins/flows on a copy of a media file before resuming normal processing.
   Upgrades from 2.x also cross a major version; rollback requires the previous
   package and a matching pre-upgrade data backup.
-  Release details: https://github.com/HaveAGitGat/Tdarr/releases/tag/3.12.00
+  Release details: https://github.com/HaveAGitGat/Tdarr/releases/tag/3.13.00
 developer: HaveAGitGat
 website: https://tdarr.io
 dependencies: []

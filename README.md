@@ -34,12 +34,12 @@ For when remembering which camera saw something has become a task for another co
 
 ### Packaged versions
 
-Versions checked against stable upstream releases on 13 December 2026. Each app's `umbrel-app.yml` records its packaged version.
+Versions checked against stable upstream releases on 14 December 2026. Each app's `umbrel-app.yml` records its packaged version.
 
 | App | Version |
 |---|---|
 | Reactive Resume | [6.1.2](https://github.com/reactive-resume/reactive-resume/releases/tag/v6.1.2) |
-| Tdarr | [3.12.00](https://github.com/HaveAGitGat/Tdarr/releases/tag/3.12.00) |
+| Tdarr | [3.13.00](https://github.com/HaveAGitGat/Tdarr/releases/tag/3.13.00) |
 | Checkmate | [4.2.1](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.1) |
 | Capture (included with Checkmate) | [2.0.1](https://github.com/bluewave-labs/capture/releases/tag/v2.0.1) |
 | Keystone | [0.1.14](https://github.com/seeARMS/keystone/releases/tag/v0.1.14) |
@@ -72,6 +72,8 @@ The procurement process is now complete. Please file your imaginary receipt.
 - For Intel hardware encoding, choose a Quick Sync (QSV) or VAAPI plugin or flow. This package requires a host with `/dev/dri`; other hardware and external nodes need additional configuration.
 
 Before updating Tdarr, pause processing and let active jobs finish, then stop the app through Umbrel and back up its `app-data/koningkoffie-tdarr/data` directory. After upgrading, confirm the **Umbrel** node connects and test a copied media file with your CPU/GPU plugins or flows before resuming normal processing. To roll back, restore the pre-upgrade data together with the previous package/image. Updates from 2.x to the current 3.x release cross a major version; do not assume data written by 3.x can be opened by 2.x. Access continues through Umbrel's login, with Tdarr's own authentication explicitly disabled for the internal node.
+
+Tdarr 3.13.00 updates the plugin Node.js runtime to 24.22.3 and changes some ExifTool GPS/time-zone metadata. The container no longer includes npm, pip or unused build tools; review custom plugins and scripts that rely on them before upgrading. Optional MCP support is available through **Tools → MCP**. See the [release notes](https://tdarr.io/download/#release-notes).
 
 ### Checkmate
 
