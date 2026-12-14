@@ -40,7 +40,7 @@ Versions checked against stable upstream releases on 14 December 2026. Each app'
 |---|---|
 | Reactive Resume | [6.1.2](https://github.com/reactive-resume/reactive-resume/releases/tag/v6.1.2) |
 | Tdarr | [3.13.00](https://github.com/HaveAGitGat/Tdarr/releases/tag/3.13.00) |
-| Checkmate | [4.2.1](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.1) |
+| Checkmate | [4.2.1](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.3.0) |
 | Capture (included with Checkmate) | [2.0.1](https://github.com/bluewave-labs/capture/releases/tag/v2.0.1) |
 | Keystone | [0.1.14](https://github.com/seeARMS/keystone/releases/tag/v0.1.14) |
 
@@ -96,7 +96,7 @@ This package requires an x86-64 CPU with AVX or an ARMv8.2-A or newer CPU. Raspb
 
 For diagnostics and backup or restore instructions, see the [Checkmate operations guide](koningkoffie-checkmate/OPERATIONS.md).
 
-When upgrading from Checkmate 4.1.x, back up first. The 4.2 series builds daily history summaries on first startup and applies your check-retention setting to old geo checks. Version 4.2.1 fixes Capture authentication for infrastructure monitors; no Capture settings change is needed. See the [4.2.0 migration notes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.0) and [4.2.1 fixes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.1).
+When upgrading from Checkmate 4.1.x, back up first. The 4.2 series builds daily history summaries on first startup and applies your check-retention setting to old geo checks. Version 4.2.1 fixes Capture authentication for infrastructure monitors; no Capture settings change is needed. See the [4.2.0 migration notes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.0) and [4.2.1 fixes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.3.0).
 
 ### Keystone
 

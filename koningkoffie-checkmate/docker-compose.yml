@@ -9,7 +9,7 @@ services:
       PROXY_AUTH_ADD: "false"
 
   server:
-    image: ghcr.io/bluewave-labs/checkmate:v4.2.1@sha256:19bc49fb8ee9baf6812d290687cf134d8a25a087e2d420758896fd928921f10f
+    image: ghcr.io/bluewave-labs/checkmate:v4.3.0@sha256:09349a32ea312bd542492f1b2b57706dd6186644bbbc7d62cd7366328b64086b
     init: true
     restart: on-failure
     logging:
