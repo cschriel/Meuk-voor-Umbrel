@@ -34,15 +34,15 @@ For when remembering which camera saw something has become a task for another co
 
 ### Packaged versions
 
-Versions checked against stable upstream releases on 14 December 2026. Each app's `umbrel-app.yml` records its packaged version.
+Versions checked against stable upstream releases on 18 December 2026. Each app's `umbrel-app.yml` records its packaged version.
 
 | App | Version |
 |---|---|
-| Reactive Resume | [6.1.2](https://github.com/reactive-resume/reactive-resume/releases/tag/v6.1.2) |
-| Tdarr | [3.13.00](https://github.com/HaveAGitGat/Tdarr/releases/tag/3.13.00) |
-| Checkmate | [4.2.1](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.3.0) |
-| Capture (included with Checkmate) | [2.0.1](https://github.com/bluewave-labs/capture/releases/tag/v2.1.0) |
-| Keystone | [0.1.14](https://github.com/seeARMS/keystone/releases/tag/v0.1.14) |
+| Reactive Resume | [6.1.3](https://github.com/reactive-resume/reactive-resume/releases/tag/v6.1.3) |
+| Tdarr | [3.14.00](https://github.com/HaveAGitGat/Tdarr/releases/tag/3.14.00) |
+| Checkmate | [4.3.0](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.3.0) |
+| Capture (included with Checkmate) | [2.1.0](https://github.com/bluewave-labs/capture/releases/tag/v2.1.0) |
+| Keystone | [0.1.15](https://github.com/seeARMS/keystone/releases/tag/v0.1.15) |
 
 ## Getting started
 
@@ -73,7 +73,9 @@ The procurement process is now complete. Please file your imaginary receipt.
 
 Before updating Tdarr, pause processing and let active jobs finish, then stop the app through Umbrel and back up its `app-data/koningkoffie-tdarr/data` directory. After upgrading, confirm the **Umbrel** node connects and test a copied media file with your CPU/GPU plugins or flows before resuming normal processing. To roll back, restore the pre-upgrade data together with the previous package/image. Updates from 2.x to the current 3.x release cross a major version; do not assume data written by 3.x can be opened by 2.x. Access continues through Umbrel's login, with Tdarr's own authentication explicitly disabled for the internal node.
 
-Tdarr 3.13.00 updates the plugin Node.js runtime to 24.22.3 and changes some ExifTool GPS/time-zone metadata. The container no longer includes npm, pip or unused build tools; review custom plugins and scripts that rely on them before upgrading. Optional MCP support is available through **Tools → MCP**. See the [release notes](https://tdarr.io/download/#release-notes).
+Tdarr 3.14.00 improves web interface loading times and masks more credentials in logs, reports and MCP responses. Check the new **Secret** switch on global and library variables that contain credentials.
+
+If upgrading from before 3.13.00, review custom plugins and scripts first. Version 3.13.00 updated the plugin Node.js runtime to 24.22.3, changed some ExifTool GPS/time-zone metadata and removed npm, pip and unused build tools from the container. Optional MCP support is available through **Tools → MCP**. See the [release notes](https://tdarr.io/download/#release-notes).
 
 ### Checkmate
 
@@ -96,7 +98,7 @@ This package requires an x86-64 CPU with AVX or an ARMv8.2-A or newer CPU. Raspb
 
 For diagnostics and backup or restore instructions, see the [Checkmate operations guide](koningkoffie-checkmate/OPERATIONS.md).
 
-When upgrading from Checkmate 4.1.x, back up first. The 4.2 series builds daily history summaries on first startup and applies your check-retention setting to old geo checks. Version 4.2.1 fixes Capture authentication for infrastructure monitors; no Capture settings change is needed. See the [4.2.0 migration notes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.0) and [4.2.1 fixes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.3.0).
+When upgrading from Checkmate 4.1.x, back up first. The 4.2 series builds daily history summaries on first startup and applies your check-retention setting to old geo checks. Version 4.2.1 fixes Capture authentication for infrastructure monitors; no Capture settings change is needed. See the [4.2.0 migration notes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.0) and [4.2.1 fixes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.1).
 
 ### Keystone
 
@@ -106,7 +108,7 @@ When upgrading from Checkmate 4.1.x, back up first. The 4.2 series builds daily 
 - Feature switches and tuning are available in **App Settings → Advanced → Environment Variables**. Credentials and additional options belong in the persistent configuration file.
 - Before upgrading, stop the app and back up its complete data directory and Umbrel settings. Existing devices rejected by Protect 7.4.118+ need the [adoption migration](koningkoffie-keystone/README.md#protect-74118-adoption-migration), preserving TLS pins. Afterwards, verify adoption, Find Anything and any optional features you use.
 
-Keystone is an unofficial community project, unaffiliated with Ubiquiti. This package has local configuration and setup tests; the 0.1.14 upgrade still needs testing on physical Umbrel hardware. See the [Keystone guide](koningkoffie-keystone/README.md) for network setup, model choices, backup and recovery, and the [acceptance checklist](koningkoffie-keystone/ACCEPTANCE.md) for on-device checks.
+Keystone is an unofficial community project, unaffiliated with Ubiquiti. This package has local configuration and setup tests; the 0.1.15 upgrade still needs testing on physical Umbrel hardware. See the [Keystone guide](koningkoffie-keystone/README.md) for network setup, model choices, backup and recovery, and the [acceptance checklist](koningkoffie-keystone/ACCEPTANCE.md) for on-device checks.
 
 ## Support
 

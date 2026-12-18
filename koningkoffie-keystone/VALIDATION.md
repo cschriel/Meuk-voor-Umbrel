@@ -1,6 +1,14 @@
 # Validation record
 
-Assessment date: 2026-12-13. Package: `koningkoffie-keystone`, version 0.1.14, Keystone 0.1.14 Intel AIO, source `1e7dfdd155f4f959447b659fe739777e9c88e2e7`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
+Assessment date: 2026-12-18. Package: `koningkoffie-keystone`, version 0.1.15, Keystone 0.1.15 Intel AIO, source `77aa0e24b6909844ce8717140ebddfc526193de6`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
+
+## 0.1.15 update verification
+
+- Verified the GHCR Intel tag and index digest `sha256:12da06caf77711aa95b9b83ba4cf3f1bdf15bc7a590a9f728b0aab5b3902b6dd`, Linux amd64 platform, AIO entrypoint and source revision.
+- Compared v0.1.14 with v0.1.15. The AIO build now includes the bundled Keystone Perception library. The source tests load it from the same checkout. PostgreSQL remains at 17 and the AIO entrypoint and database initialization SQL are unchanged. The packaged license, notice and icon match the upstream files.
+- All 39 tests passed on Python 3.14.9, including the 107 configuration defaults, saved configuration, persistent state and localhost HTTP/WebSocket checks. Docker Compose 2.40.3 rendered fresh, configured, invalid and legacy configurations and preserved GPU and storage overrides.
+
+No Docker daemon or physical Umbrel was available. Protect adoption, GPU inference, transcription, stream recovery and the on-device upgrade still require the [acceptance checks](ACCEPTANCE.md). Earlier records describe previous releases.
 
 ## 0.1.14 update verification
 

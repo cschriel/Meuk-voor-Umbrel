@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "koningkoffie-keystone"
 UPSTREAM = Path(os.environ["KEYSTONE_UPSTREAM_SOURCE"])
 sys.path.insert(0, str(UPSTREAM / "src"))
+sys.path.insert(0, str(UPSTREAM / "packages/keystone-perception/src"))
 from keystone.config import Config, load_config
 
 loader = importlib.machinery.SourceFileLoader("keystone_umbrel_bootstrap", str(APP / "bootstrap.py.template"))

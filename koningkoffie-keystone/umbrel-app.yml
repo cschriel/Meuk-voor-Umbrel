@@ -486,9 +486,9 @@ environment:
     note: "Log verbosity. DEBUG produces more detailed diagnostic output."
 category: automation
 name: Keystone
-version: "0.1.14"
+version: "0.1.15"
 tagline: Unlock local AI for UniFi Protect
-icon: https://raw.githubusercontent.com/seeARMS/keystone/v0.1.14/docs/images/icon.svg
+icon: https://raw.githubusercontent.com/seeARMS/keystone/v0.1.15/docs/images/icon.svg
 description: >-
   Install and open Keystone to complete guided network setup. Enter Protect’s
   address and an unused Keystone IP, then restart the app from Umbrel.
@@ -516,17 +516,18 @@ description: >-
   Physical Umbrel acceptance testing is required before relying on this package
   in production. Optional face models require separate licensing consideration.
 releaseNotes: >-
-  Updated Keystone from 0.1.13 to 0.1.14. Restores compatibility with UniFi
-  Protect 7.4.118+, improves AI Port stream timing and resolution changes,
-  Intel VA-API decoding, face scans and animal filtering, and adds event
-  frame caching and richer webhook/MQTT notifications.
+  Updated Keystone from 0.1.14 to 0.1.15. Captions track motion across
+  frames more accurately. AI Port reduces duplicate alerts and reconnects
+  when video freezes while audio continues. Per-camera detection thresholds,
+  rotated face scans and optional Intel GPU transcription are available
+  through config.yaml. Speech transcription remains disabled by default.
   Back up app data before upgrading. Existing devices with non-Ubiquiti MACs
   on Protect 7.4.118+ need an adoption reset with --keep-tls-pins and re-adoption;
   clear or update manually pinned device.mac/aiport.mac first. Follow the
   package guide; the update does not automatically reset adopted devices.
   Older Protect installations keep their adopted identities. Verify adoption,
   Find Anything, Intel acceleration and enabled features after upgrading.
-  Release details: https://github.com/seeARMS/keystone/releases/tag/v0.1.14
+  Release details: https://github.com/seeARMS/keystone/releases/tag/v0.1.15
 
 developer: seeARMS and Keystone contributors
 website: https://keystone.armstr.ng
