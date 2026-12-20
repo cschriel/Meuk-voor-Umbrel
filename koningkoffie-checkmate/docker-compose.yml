@@ -99,7 +99,7 @@ services:
         condition: service_healthy
 
   capture:
-    image: ghcr.io/bluewave-labs/capture:v2.1.0@sha256:8fed52216c4e29c8a48a53626f0e40fa11c1874a291d0717e1fe31494f9f8470
+    image: ghcr.io/bluewave-labs/capture:v2.1.1@sha256:00c71b18c6b071ec44538b22fbcdb3d398c0d465599549af33546cb3de376424
     restart: on-failure
     logging:
       driver: json-file

@@ -41,7 +41,7 @@ Versions checked against stable upstream releases on 18 December 2026. Each app'
 | Reactive Resume | [6.1.3](https://github.com/reactive-resume/reactive-resume/releases/tag/v6.1.3) |
 | Tdarr | [3.14.00](https://github.com/HaveAGitGat/Tdarr/releases/tag/3.14.00) |
 | Checkmate | [4.3.0](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.3.0) |
-| Capture (included with Checkmate) | [2.1.0](https://github.com/bluewave-labs/capture/releases/tag/v2.1.0) |
+| Capture (included with Checkmate) | [2.1.0](https://github.com/bluewave-labs/capture/releases/tag/v2.1.1) |
 | Keystone | [0.1.15](https://github.com/seeARMS/keystone/releases/tag/v0.1.15) |
 
 ## Getting started
