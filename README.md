@@ -119,8 +119,9 @@ Keystone is an unofficial community project, unaffiliated with Ubiquiti. This pa
 
 ### Scrypted
 
-- Open Scrypted on a trusted LAN at `https://UMBREL-IP:10443` and create the administrator account immediately. Check the address before accepting the self-signed certificate. Scrypted uses its own login, outside Umbrel's login proxy.
-- Host networking lets cameras and smart home devices reach Scrypted directly. Keep TCP ports `10443` (HTTPS), `11080` (HTTP) and `10081` (debug) free and local. Use HTTPS for sign-in. Plugins can open additional ports.
+- Open Scrypted from your Umbrel dashboard on a trusted LAN and create the administrator account immediately. On umbrelOS with local HTTPS, the default address is `https://umbrel.local:11080/`. Scrypted uses its own login. Umbrel handles TLS and forwards HTTP to Scrypted on port `11080`.
+- If the first release opened a blank page, update to package `0.150.0.1` or later and reopen from the dashboard. Replace old bookmarks. The server and data directory are unchanged.
+- Host networking lets cameras and smart home devices reach Scrypted directly. Keep TCP ports `10443` (Scrypted's native HTTPS), `11080` (console) and `10081` (debug) free and local. Use HTTPS for sign-in. Plugins can open additional ports.
 - Install a camera plugin and check live video. If discovery picks the wrong address, set **Scrypted Server Address** to Umbrel's LAN IP. For pairing issues, see [HomeKit troubleshooting](https://docs.scrypted.app/homekit-troubleshooting.html). This package leaves Umbrel's mDNS service alone.
 - The full image supports amd64 and arm64. GPU and USB passthrough are disabled. The optional paid NVR needs separate recording storage.
 

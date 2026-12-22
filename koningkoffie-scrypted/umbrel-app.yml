@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: automation
 name: Scrypted
-version: "0.150.0"
+version: "0.150.0.1"
 tagline: Connect IP cameras to your smart home
 icon: https://raw.githubusercontent.com/koush/scrypted/v0.150.0/install/icon.png
 description: >-
@@ -14,9 +14,9 @@ description: >-
 
 
   Scrypted uses your Umbrel's host network for discovery and video streaming.
-  It has its own login. Open the HTTPS console on port 10443 on a trusted
-  local network and create your administrator account immediately. The
-  default certificate is self-signed. Keep ports 10443, 11080 and 10081
+  It has its own login. Open Scrypted through Umbrel on a trusted local
+  network and create your administrator account immediately. Umbrel serves
+  HTTPS on port 11080. Keep ports 10443, 11080 and 10081
   free and do not forward them to the internet.
 
 
@@ -24,15 +24,17 @@ description: >-
   requires a separate subscription and recording storage. This package
   does not configure a recording drive or pass through GPU or USB devices.
 releaseNotes: >-
-  First Koning Koffie release. If moving from another store, make a Scrypted
-  backup and stop the old app before installing. Restore the backup from
-  Settings in the new console. Recordings must be backed up separately.
+  Fixes the empty response when opening Scrypted through Umbrel. Open the
+  app again from the dashboard after updating and replace bookmarks with
+  https://umbrel.local:11080/ if you use the default hostname. This update
+  keeps Scrypted 0.150.0 and your existing data. No reinstall is needed.
 developer: Koushik Dutta
 website: https://www.scrypted.app
 dependencies: []
 repo: https://github.com/koush/scrypted
 support: https://github.com/cschriel/Meuk-voor-Umbrel/issues
-port: 10443
+# Umbrel terminates browser TLS and forwards HTTP to the manifest port.
+port: 11080
 requiresHttps: true
 gallery: []
 path: ""

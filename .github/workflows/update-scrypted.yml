@@ -39,11 +39,14 @@ jobs:
           ruby -ryaml -e '
             manifest = YAML.load_file("umbrel-app.yml")
             abort unless manifest["id"] == File.basename(Dir.pwd)
-            abort unless manifest["requiresHttps"] && manifest["port"] == 10443
-            abort unless ARGV.first.start_with?("koush/scrypted:v#{manifest.fetch("version")}-noble-full@sha256:")
+            server = YAML.load_file("docker-compose.yml").fetch("services").fetch("server")
+            abort unless manifest["requiresHttps"] && manifest["port"] == 11080
+            abort unless server.dig("environment", "SCRYPTED_INSECURE_PORT") == manifest["port"].to_s
+            version = manifest.fetch("version").split(".").first(3).join(".")
+            abort unless ARGV.first.start_with?("koush/scrypted:v#{version}-noble-full@sha256:")
           ' "$image"
           echo "image=$image" >> "$GITHUB_OUTPUT"
-      - name: Start Scrypted and check its HTTPS console redirect
+      - name: Test the console over HTTP as forwarded by Umbrel after TLS termination
         working-directory: koningkoffie-scrypted
         env:
           APP_DATA_DIR: ${{ runner.temp }}/scrypted
@@ -51,9 +54,10 @@ jobs:
           set -euo pipefail
           trap 'docker compose down' EXIT
           docker compose up -d
+          port=$(ruby -ryaml -e 'puts YAML.load_file("umbrel-app.yml").fetch("port")')
           for attempt in {1..60}; do
-            if curl -ksS --max-time 5 -o /dev/null -w '%{redirect_url}' https://127.0.0.1:10443/ | grep -q '/endpoint/@scrypted/core/public/'; then
-              echo "Scrypted HTTPS is responding." >> "$GITHUB_STEP_SUMMARY"
+            if python3 ../.github/scripts/check_scrypted_console.py "http://127.0.0.1:$port/"; then
+              echo "Scrypted served its console HTML and JavaScript on the Umbrel upstream port." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             sleep 3

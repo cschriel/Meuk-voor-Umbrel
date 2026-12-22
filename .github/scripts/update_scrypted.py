@@ -41,7 +41,8 @@ def replace_once(pattern, replacement, text):
 
 
 def update(manifest, compose, readme, version, digest):
-    match = re.search(rf'^version: "({VERSION})"$', manifest, re.MULTILINE)
+    # A fourth component identifies an Umbrel-only packaging revision.
+    match = re.search(rf'^version: "({VERSION})(?:\.[0-9]+)?"$', manifest, re.MULTILINE)
     if not match:
         raise ValueError("Missing Scrypted version")
     old = match[1]

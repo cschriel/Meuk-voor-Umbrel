@@ -1,3 +1,4 @@
+import re
 import unittest
 from unittest.mock import patch
 
@@ -13,6 +14,14 @@ class ScryptedUpdates(unittest.TestCase):
         self.image = {"digest": self.digest, "images": [
             {"os": "linux", "architecture": arch} for arch in ("amd64", "arm64")
         ]}
+
+    def test_preserve_packaging_revision_when_image_is_current(self):
+        manifest, compose, readme = self.files
+        image = re.search(r"v([0-9.]+)-noble-full@(sha256:[a-f0-9]{64})", compose)
+        version, digest = image.groups()
+        revised = re.sub(r'^version: .*$', f'version: "{version}.2"', manifest, flags=re.MULTILINE)
+        files = (revised, compose, readme)
+        self.assertEqual(updater.update(*files, version, digest), files)
 
     def test_update_and_repeat(self):
         version = "99.1.2"
