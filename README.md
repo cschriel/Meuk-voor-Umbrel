@@ -32,9 +32,15 @@ Add local AI search to UniFi Protect through a virtual AI Key, with optional AI 
 
 For when remembering which camera saw something has become a task for another computer.
 
+### Scrypted
+
+Connect IP cameras and doorbells to Apple Home, Google Home or Alexa. Install the plugin for your camera brand, then choose where to watch the live feed.
+
+The doorbell now rings on six devices. The parcel is still at the neighbour's.
+
 ### Packaged versions
 
-Versions checked against stable upstream releases on 18 December 2026. Each app's `umbrel-app.yml` records its packaged version.
+Each app's `umbrel-app.yml` records its packaged version.
 
 | App | Version |
 |---|---|
@@ -43,6 +49,7 @@ Versions checked against stable upstream releases on 18 December 2026. Each app'
 | Checkmate | [4.3.0](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.3.0) |
 | Capture (included with Checkmate) | [2.1.0](https://github.com/bluewave-labs/capture/releases/tag/v2.1.1) |
 | Keystone | [0.1.15](https://github.com/seeARMS/keystone/releases/tag/v0.1.15) |
+| Scrypted | [0.150.0](https://github.com/koush/scrypted/tree/v0.150.0) |
 
 ## Getting started
 
@@ -110,6 +117,19 @@ When upgrading from Checkmate 4.1.x, back up first. The 4.2 series builds daily 
 
 Keystone is an unofficial community project, unaffiliated with Ubiquiti. This package has local configuration and setup tests; the 0.1.15 upgrade still needs testing on physical Umbrel hardware. See the [Keystone guide](koningkoffie-keystone/README.md) for network setup, model choices, backup and recovery, and the [acceptance checklist](koningkoffie-keystone/ACCEPTANCE.md) for on-device checks.
 
+### Scrypted
+
+- Open Scrypted on a trusted LAN at `https://UMBREL-IP:10443` and create the administrator account immediately. Check the address before accepting the self-signed certificate. Scrypted uses its own login, outside Umbrel's login proxy.
+- Host networking lets cameras and smart home devices reach Scrypted directly. Keep TCP ports `10443` (HTTPS), `11080` (HTTP) and `10081` (debug) free and local. Use HTTPS for sign-in. Plugins can open additional ports.
+- Install a camera plugin and check live video. If discovery picks the wrong address, set **Scrypted Server Address** to Umbrel's LAN IP. For pairing issues, see [HomeKit troubleshooting](https://docs.scrypted.app/homekit-troubleshooting.html). This package leaves Umbrel's mDNS service alone.
+- The full image supports amd64 and arm64. GPU and USB passthrough are disabled. The optional paid NVR needs separate recording storage.
+
+**Moving from Denny's store?** In the old Scrypted console, choose **Settings → Backup**, save the file securely, then stop the old app before installing this one. The two apps use different data directories and both need port `11080`. Choose **Settings → Restore** in the new console, check the server address and test your cameras before removing the old app. [Scrypted backups](https://docs.scrypted.app/maintenance/migration.html) exclude NVR recordings.
+
+**Updating the store package.** In GitHub, choose **Actions → Update Scrypted → Run workflow** on `master`. The manual workflow checks the stable server and Docker tags, tests the container, then publishes the new version to this store. To check locally without writing files, run `python3 .github/scripts/update_scrypted.py --dry-run`. There is no scheduled Scrypted update or Watchtower container.
+
+**Updating your installation.** Back up Scrypted, then apply the update in Umbrel. Verify sign-in, live video and any paired devices afterwards. For a full rollback, stop the app and save `app-data/koningkoffie-scrypted/data` before updating. Restore that copy with the matching old package if needed.
+
 ## Support
 
 There is no support department. There is a person with a browser, several open tabs, and a growing suspicion that this could have been simpler.
@@ -124,7 +144,7 @@ Found a way to turn this into a subscription platform? Please close the tab.
 
 ## Credit where it's due
 
-The actual applications are built by the people behind [Reactive Resume](https://github.com/reactive-resume/reactive-resume), [Tdarr](https://tdarr.io), [Checkmate](https://github.com/bluewave-labs/Checkmate), [Capture](https://github.com/bluewave-labs/capture), and [Keystone](https://github.com/seeARMS/keystone). [Umbrel](https://umbrel.com) provides the platform.
+The actual applications are built by the people behind [Reactive Resume](https://github.com/reactive-resume/reactive-resume), [Tdarr](https://tdarr.io), [Checkmate](https://github.com/bluewave-labs/Checkmate), [Capture](https://github.com/bluewave-labs/capture), [Keystone](https://github.com/seeARMS/keystone) and [Scrypted](https://github.com/koush/scrypted). Thanks to [Denny's Scrypted package](https://github.com/dennysubke/dennys-umbrel-app-store/tree/master/denny-scrypted) for the Umbrel example. [Umbrel](https://umbrel.com) provides the platform.
 
 I provide the packaging, the coffee, and another place for a configuration error to occur.
 

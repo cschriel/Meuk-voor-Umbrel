@@ -1,0 +1,42 @@
+manifestVersion: 1.3
+id: koningkoffie-scrypted
+storage:
+  dataRoot: data
+category: automation
+name: Scrypted
+version: "0.150.0"
+tagline: Connect IP cameras to your smart home
+icon: https://raw.githubusercontent.com/koush/scrypted/v0.150.0/install/icon.png
+description: >-
+  Bring cameras from different manufacturers into Apple Home, Google Home
+  or Alexa. Install the plugin for your camera or recorder in Scrypted,
+  check the live stream, then add your preferred smart home integration.
+
+
+  Scrypted uses your Umbrel's host network for discovery and video streaming.
+  It has its own login. Open the HTTPS console on port 10443 on a trusted
+  local network and create your administrator account immediately. The
+  default certificate is self-signed. Keep ports 10443, 11080 and 10081
+  free and do not forward them to the internet.
+
+
+  Accounts, plugins and settings persist on your Umbrel. Scrypted NVR
+  requires a separate subscription and recording storage. This package
+  does not configure a recording drive or pass through GPU or USB devices.
+releaseNotes: >-
+  First Koning Koffie release. If moving from another store, make a Scrypted
+  backup and stop the old app before installing. Restore the backup from
+  Settings in the new console. Recordings must be backed up separately.
+developer: Koushik Dutta
+website: https://www.scrypted.app
+dependencies: []
+repo: https://github.com/koush/scrypted
+support: https://github.com/cschriel/Meuk-voor-Umbrel/issues
+port: 10443
+requiresHttps: true
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: cschriel
+submission: https://github.com/cschriel/Meuk-voor-Umbrel

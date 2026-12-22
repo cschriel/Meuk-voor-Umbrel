@@ -1,0 +1,90 @@
+name: Update Scrypted
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'koningkoffie-scrypted/**'
+      - '.github/scripts/*scrypted*'
+      - '.github/workflows/update-scrypted.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      image: ${{ steps.package.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Test updater
+        run: python3 -m unittest discover -s .github/scripts -p 'test_scrypted*.py'
+      - name: Prepare stable update only on manual runs
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 .github/scripts/update_scrypted.py
+      - name: Check manifest and Compose
+        id: package
+        working-directory: koningkoffie-scrypted
+        env:
+          APP_DATA_DIR: ${{ runner.temp }}/scrypted
+        run: |
+          set -euo pipefail
+          docker compose config --quiet
+          image=$(docker compose config --images)
+          ruby -ryaml -e '
+            manifest = YAML.load_file("umbrel-app.yml")
+            abort unless manifest["id"] == File.basename(Dir.pwd)
+            abort unless manifest["requiresHttps"] && manifest["port"] == 10443
+            abort unless ARGV.first.start_with?("koush/scrypted:v#{manifest.fetch("version")}-noble-full@sha256:")
+          ' "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - name: Start Scrypted and check its HTTPS console redirect
+        working-directory: koningkoffie-scrypted
+        env:
+          APP_DATA_DIR: ${{ runner.temp }}/scrypted
+        run: |
+          set -euo pipefail
+          trap 'docker compose down' EXIT
+          docker compose up -d
+          for attempt in {1..60}; do
+            if curl -ksS --max-time 5 -o /dev/null -w '%{redirect_url}' https://127.0.0.1:10443/ | grep -q '/endpoint/@scrypted/core/public/'; then
+              echo "Scrypted HTTPS is responding." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose logs --tail 50
+          exit 1
+
+  publish:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Publish only the tested image
+        env:
+          TESTED_IMAGE: ${{ needs.test.outputs.image }}
+          APP_DATA_DIR: ${{ runner.temp }}/scrypted
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/update_scrypted.py
+          test "$(docker compose -f koningkoffie-scrypted/docker-compose.yml config --images)" = "$TESTED_IMAGE"
+          git diff --check
+          git add -- koningkoffie-scrypted/docker-compose.yml koningkoffie-scrypted/umbrel-app.yml README.md
+          if git diff --cached --quiet; then
+            echo "Scrypted is up to date." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore: update Scrypted to the latest stable release'
+          git push origin HEAD:master
