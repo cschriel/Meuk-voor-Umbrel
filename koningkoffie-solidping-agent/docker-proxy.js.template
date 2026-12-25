@@ -1,0 +1,104 @@
+// Local, narrow Docker API for the SolidPing Moby client. Never forward a raw
+// request path, client headers, request body or Docker error body.
+'use strict';
+const fs = require('node:fs');
+const http = require('node:http');
+
+function route(method, url) {
+  const match = /^(\/v[0-9]+\.[0-9]+)?(\/[^?]*)(?:\?.*)?$/.exec(url);
+  if (!match) return null;
+  const [, version = '', path] = match;
+  if (path === '/_ping' && (method === 'HEAD' || method === 'GET')) {
+    return { kind: 'ping', path: version + '/_ping' };
+  }
+  if (method !== 'GET') return null;
+  if (path === '/containers/json') return { kind: 'list', path: version + '/containers/json?all=true' };
+  if (/^\/containers\/[a-zA-Z0-9][a-zA-Z0-9_.-]*\/json$/.test(path)) {
+    return { kind: 'inspect', path: version + path };
+  }
+  return null;
+}
+
+function filter(kind, data) {
+  if (kind === 'list') {
+    return data.map(({ Id, Names, Image, State, Status }) => ({ Id, Names, Image, State, Status }));
+  }
+  const { Id, Name, Config, State, RestartCount } = data;
+  return {
+    Id, Name, RestartCount,
+    Config: { Image: Config.Image },
+    State: {
+      Status: State.Status, Running: State.Running, StartedAt: State.StartedAt,
+      // Absence is significant. SolidPing treats an empty health object as down.
+      Health: State.Health ? { Status: State.Health.Status } : undefined
+    }
+  };
+}
+
+function createProxy(socketPath) {
+  let active = 0;
+  const server = http.createServer((req, res) => {
+    function fail(status) {
+      if (res.destroyed || res.writableEnded) return;
+      res.writeHead(status, { 'Content-Type': 'application/json', Connection: 'close' });
+      res.end('{"message":"Docker request unavailable"}');
+    }
+    const selected = route(req.method, req.url);
+    if (!selected || req.headers['transfer-encoding'] || Number(req.headers['content-length'] || 0) !== 0) {
+      return fail(403);
+    }
+    if (active >= 16) return fail(503);
+    active++;
+    const upstream = http.request({
+      socketPath, path: selected.path, method: req.method, agent: false,
+      headers: { Host: 'docker', Connection: 'close' }
+    }, response => {
+      if (response.statusCode !== 200) {
+        response.destroy();
+        return fail(response.statusCode === 404 ? 404 : 502);
+      }
+      if (selected.kind === 'ping') {
+        // Moby negotiates the daemon API version with HEAD /_ping.
+        for (const header of ['api-version', 'ostype']) {
+          if (response.headers[header]) res.setHeader(header, response.headers[header]);
+        }
+        response.resume();
+        return res.end('OK');
+      }
+      const chunks = [];
+      let size = 0;
+      response.on('error', () => fail(502));
+      response.on('data', chunk => {
+        size += chunk.length;
+        if (size > 16 * 1024 * 1024) {
+          response.destroy();
+          return fail(502);
+        }
+        chunks.push(chunk);
+      });
+      response.on('end', () => {
+        if (res.destroyed || res.writableEnded) return;
+        try {
+          const result = filter(selected.kind, JSON.parse(Buffer.concat(chunks).toString()));
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify(result));
+        } catch { fail(502); }
+      });
+    });
+    const timer = setTimeout(() => { fail(504); upstream.destroy(); }, 10000);
+    res.once('close', () => { clearTimeout(timer); active--; upstream.destroy(); });
+    upstream.on('error', () => fail(502));
+    upstream.end();
+  });
+  server.on('upgrade', (_req, client) => client.destroy());
+  server.on('connect', (_req, client) => client.destroy());
+  return server;
+}
+
+if (require.main === module) {
+  const socket = '/home/node/docker.sock';
+  fs.rmSync(socket, { force: true });
+  process.umask(0o117);
+  createProxy('/upstream.sock').listen(socket);
+}
+module.exports = { createProxy, route, filter };

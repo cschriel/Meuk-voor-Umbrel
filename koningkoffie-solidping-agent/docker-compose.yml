@@ -1,0 +1,102 @@
+services:
+  app_proxy:
+    environment:
+      APP_HOST: koningkoffie-solidping-agent_agent_1
+      APP_PORT: 8080
+
+  # The upstream image has no shell. Supply a static launcher so first install
+  # can wait for Umbrel settings without starting a server or crash-looping.
+  prepare:
+    image: busybox:1.37.0-musl@sha256:ab3c17bffe320906cb217e1ef8d840a2c188a4a133b53216f6f10acb6360981d
+    network_mode: none
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    command:
+      - sh
+      - -ec
+      - |
+        cp /bin/busybox /tools/busybox.new
+        mv -f /tools/busybox.new /tools/busybox
+        chmod 0700 /data
+        chown 65532:65532 /data
+    volumes:
+      - launcher:/tools
+      - ${APP_DATA_DIR}/data:/data
+
+  agent:
+    image: ghcr.io/solidping/solidping:0.78.0@sha256:83e5e97a8b1acdda7a34b517e020a33b61dce737f4defb64746811c7cbf41c72
+    hostname: umbrel-agent
+    user: "65532:65532"
+    group_add: ["1000"]
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    sysctls:
+      net.ipv4.ping_group_range: "65532 65532"
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+      docker_proxy:
+        condition: service_started
+    entrypoint: ["/tools/busybox", "sh", "/start.sh"]
+    environment:
+      SP_NODE_ROLE: agent
+      SP_NODE_NAME: umbrel-agent
+      SP_AGENT_NAME: Umbrel
+      SP_AGENT_SERVER_URL: https://solidping.io
+      SP_AGENT_KEYS_FILE: /data/agent-keys.json
+      SP_AGENT_PRINT_KEYS: "false"
+      SP_AGENT_IGNORE_VERSION_DRIFT: "true"
+      SP_AGENT_SELF_UPDATE: "false"
+      SP_AGENT_DISCOVERY_ENABLED: "false"
+      SP_CHECKERS_DOCKER_SOCKET_PATHS: /var/run/docker.sock
+    volumes:
+      - launcher:/tools:ro
+      - ${APP_DATA_DIR}/start.sh:/start.sh:ro
+      - ${APP_DATA_DIR}/data:/data
+      - filtered:/var/run:ro,nocopy
+    healthcheck:
+      test: ["CMD", "/tools/busybox", "sh", "/start.sh", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Share loopback for the private health endpoint. No keys, settings or socket.
+  status:
+    image: node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+    network_mode: service:agent
+    user: "1000:1000"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command: ["node", "/status.js"]
+    volumes:
+      - ${APP_DATA_DIR}/status.js:/status.js:ro
+
+  docker_proxy:
+    image: node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+    network_mode: none
+    user: "1000:1000"
+    group_add:
+      - ${APP_KONINGKOFFIE_SOLIDPING_AGENT_DOCKER_GID:?Cannot determine Docker socket group}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command: ["node", "/proxy.js"]
+    volumes:
+      - ${APP_DATA_DIR}/docker-proxy.js:/proxy.js:ro
+      - /var/run/docker.sock:/upstream.sock:ro
+      - filtered:/home/node
+
+volumes:
+  launcher:
+  filtered:

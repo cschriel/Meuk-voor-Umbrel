@@ -38,6 +38,12 @@ Connect IP cameras and doorbells to Apple Home, Google Home or Alexa. Install th
 
 The doorbell now rings on six devices. The parcel is still at the neighbour's.
 
+### SolidPing Agent
+
+Run SolidPing checks inside your home network. Monitor Docker, check internal services and see the connection status from Umbrel. Your existing SolidPing server handles alerts and history.
+
+The one part of the monitoring department that needs to be in the office.
+
 ### Packaged versions
 
 Each app's `umbrel-app.yml` records its packaged version.
@@ -50,6 +56,7 @@ Each app's `umbrel-app.yml` records its packaged version.
 | Capture (included with Checkmate) | [2.1.0](https://github.com/bluewave-labs/capture/releases/tag/v2.1.1) |
 | Keystone | [0.1.15](https://github.com/seeARMS/keystone/releases/tag/v0.1.15) |
 | Scrypted | [0.150.0](https://github.com/koush/scrypted/tree/v0.150.0) |
+| SolidPing Agent | [0.78.0](https://github.com/solidping/solidping/releases/tag/v0.78.0) |
 
 ## Getting started
 
@@ -131,6 +138,12 @@ Keystone is an unofficial community project, unaffiliated with Ubiquiti. This pa
 
 **Updating your installation.** Back up Scrypted, then apply the update in Umbrel. Verify sign-in, live video and any paired devices afterwards. For a full rollback, stop the app and save `app-data/koningkoffie-scrypted/data` before updating. Restore that copy with the matching old package if needed.
 
+### SolidPing Agent
+
+On umbrelOS 2.0 or later, create a private location in SolidPing. Open **App Settings → Advanced → Environment Variables** in Umbrel and save the one-time token in `SP_AGENT_ENROLLMENT_TOKEN`. Set `SP_AGENT_SERVER_URL` first if you run your own HTTPS server. Remove the token once connected. Keep **Require Umbrel login** enabled.
+
+Use `unix:///var/run/docker.sock` for Docker checks on that private location. The agent has access to a filtered proxy. Read the [agent guide](koningkoffie-solidping-agent/README.md) for permissions, enrollment, recovery and on-device tests. This package still needs verification on Umbrel hardware.
+
 ## Support
 
 There is no support department. There is a person with a browser, several open tabs, and a growing suspicion that this could have been simpler.
@@ -145,7 +158,7 @@ Found a way to turn this into a subscription platform? Please close the tab.
 
 ## Credit where it's due
 
-The actual applications are built by the people behind [Reactive Resume](https://github.com/reactive-resume/reactive-resume), [Tdarr](https://tdarr.io), [Checkmate](https://github.com/bluewave-labs/Checkmate), [Capture](https://github.com/bluewave-labs/capture), [Keystone](https://github.com/seeARMS/keystone) and [Scrypted](https://github.com/koush/scrypted). Thanks to [Denny's Scrypted package](https://github.com/dennysubke/dennys-umbrel-app-store/tree/master/denny-scrypted) for the Umbrel example. [Umbrel](https://umbrel.com) provides the platform.
+The actual applications are built by the people behind [Reactive Resume](https://github.com/reactive-resume/reactive-resume), [Tdarr](https://tdarr.io), [Checkmate](https://github.com/bluewave-labs/Checkmate), [Capture](https://github.com/bluewave-labs/capture), [Keystone](https://github.com/seeARMS/keystone), [Scrypted](https://github.com/koush/scrypted) and [SolidPing](https://github.com/solidping/solidping). Thanks to [Denny's Scrypted package](https://github.com/dennysubke/dennys-umbrel-app-store/tree/master/denny-scrypted) for the Umbrel example. [Umbrel](https://umbrel.com) provides the platform.
 
 I provide the packaging, the coffee, and another place for a configuration error to occur.
 

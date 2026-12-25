@@ -1,0 +1,44 @@
+manifestVersion: 2.0
+id: koningkoffie-solidping-agent
+name: SolidPing Agent
+tagline: Check your network and Docker containers from Umbrel
+category: networking
+version: "0.78.0"
+icon: https://raw.githubusercontent.com/solidping/solidping/v0.78.0/res/favicons/favicon-512.png
+storage:
+  dataRoot: data
+environment:
+  - name: SP_AGENT_SERVER_URL
+    services: [agent]
+    default: "https://solidping.io"
+    note: "Keep the default for SolidPing Cloud. For your own server, set its trusted HTTPS base URL before enrollment."
+  - name: SP_AGENT_ENROLLMENT_TOKEN
+    services: [agent]
+    note: "Paste the one-time spe_ token from Organization → Private locations. After the agent connects, remove this setting and save again. Umbrel stores settings in plain text."
+description: >-
+  Run checks from your home network for an existing SolidPing account or server.
+  Create a private location in SolidPing, then open the app for enrollment
+  instructions. Requires umbrelOS 2.0 or later. The dashboard, history and alerts
+  stay on your SolidPing server.
+
+
+  Only enroll with an organization you trust to check devices on your LAN.
+  A local Docker proxy lets the agent discover containers and report their
+  names, IDs, images, state, health, start times and restart counts. It blocks
+  Docker control operations and filters out logs, mounts, labels and environment
+  variables. LAN discovery is disabled by default.
+releaseNotes: >-
+  First community package with private agent enrollment, connection status
+  and filtered Docker monitoring. Test on your Umbrel before relying on alerts.
+developer: SolidPing
+website: https://www.solidping.io
+dependencies: []
+repo: https://github.com/solidping/solidping
+support: https://github.com/cschriel/Meuk-voor-Umbrel/issues
+port: 58407
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: cschriel
+submission: https://github.com/cschriel/Meuk-voor-Umbrel

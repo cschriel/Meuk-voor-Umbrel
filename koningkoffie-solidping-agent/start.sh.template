@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+# Avoid named shell expansions in Umbrel's envsubst template. Settings changes
+# recreate this container, so an unconfigured install can simply sleep.
+if [ ! -s /data/agent-keys.json ] && ! /tools/busybox env | /tools/busybox grep -q '^SP_AGENT_ENROLLMENT_TOKEN=.'; then
+  if [ "$*" = health ]; then exit 0; fi
+  echo "Waiting for enrollment through Umbrel App Settings."
+  while true; do /tools/busybox sleep 3600; done
+fi
+if [ "$*" = health ]; then exec /app/solidping healthcheck; fi
+export SP_NODE_ROLE=agent
+exec /app/solidping serve

@@ -1,0 +1,57 @@
+// This page has no write endpoints, credentials or Docker access.
+'use strict';
+const http = require('node:http');
+
+async function health() {
+  try {
+    const response = await fetch('http://127.0.0.1:4000/api/mgmt/health', {
+      signal: AbortSignal.timeout(1500), redirect: 'error'
+    });
+    await response.body?.cancel();
+    return response.status === 200 ? 'Connected' : 'Disconnected';
+  } catch { return 'Waiting for agent'; }
+}
+
+function page(state) {
+  const online = state === 'Connected';
+  return `<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SolidPing Agent</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101721;color:#eff4fc;font:16px/1.6 system-ui,sans-serif}
+main{width:min(660px,92%);margin:7vh auto}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(24px,5vw,36px);letter-spacing:-.04em;margin:0}h2{font-size:19px;margin:0}
+section{padding:24px;border:1px solid #334053;border-radius:16px;margin:20px 0;background:#182331}
+p,li{color:#c7d4e4;margin:.65em 0}ol{padding-left:22px;margin-bottom:0}
+span{display:flex;align-items:center;gap:9px;font-weight:600}span:before{content:"";width:10px;height:10px;border-radius:50%;background:` + (online ? '#64e5ad' : '#ffc669') + `}
+code{color:#abceff;overflow-wrap:anywhere}a{color:#92d8ff}footer{font-size:14px;color:#aab8ca}
+</style><main><header><h1>SolidPing Agent</h1><span>` + state + `</span></header>
+<p>Private location · Umbrel · v0.78.0</p>
+<section>` + (online ? `
+<h2>Verify enrollment</h2>
+<p>Confirm that Umbrel appears online under <b>Organization → Private locations</b>.
+Remove the one-time token in Umbrel App Settings and save. Your agent will reconnect with its saved identity.</p>` : `
+<h2>Connect to SolidPing</h2>
+<ol><li>Open <a href="https://solidping.io/" target="_blank" rel="noreferrer">SolidPing Cloud</a> or your own server. Under <b>Organization → Private locations</b>, create a location and generate an enrollment token.</li>
+<li>Open <b>App Settings → Advanced → Environment Variables</b> in Umbrel. If you host your own server, set <code>SP_AGENT_SERVER_URL</code> to its HTTPS address.</li>
+<li>Paste the one-time <code>spe_</code> token into <code>SP_AGENT_ENROLLMENT_TOKEN</code>, save and reopen the app.</li></ol>
+<p>Already enrolled? Check your server and internet connection before trying another token.</p>`) + `
+</section><section><h2>Monitor Docker</h2>
+<p>In SolidPing add a Docker check, select this private location and enter the socket below.</p>
+<code>unix:///var/run/docker.sock</code>
+<p>Leave the container blank to check Docker itself. Enter a container name for individual health checks or enable container discovery.</p>
+<p>The local proxy shares container metadata and health. It blocks changes, logs and environment variables.</p>
+</section><footer>Only enroll with an organization you trust to check your network. <a href="/">Refresh status</a></footer></main></html>`;
+}
+
+if (require.main === module) {
+  http.createServer(async (req, res) => {
+    if (req.method !== 'GET' || req.url !== '/') return res.writeHead(404).end();
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    });
+    res.end(page(await health()));
+  }).listen(8080, '0.0.0.0');
+}
+module.exports = { health, page };
