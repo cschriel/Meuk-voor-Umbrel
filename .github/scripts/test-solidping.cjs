@@ -88,7 +88,7 @@ test('unconfigured install waits, enrollment and restart always force agent mode
   const script = fs.readFileSync(require.resolve(app + 'start.sh.template'), 'utf8')
     .replaceAll('/tools/busybox ', '').replaceAll('/data/', dir + '/')
     .replace('while true; do sleep 3600; done', 'exit 0')
-    .replaceAll('exec /app/solidping', 'echo "$SP_NODE_ROLE"');
+    .replaceAll('/app/solidping', '/bin/echo "$SP_NODE_ROLE"');
   function run(token, arg = '') {
     const { status, stderr, stdout } = spawnSync('/bin/sh', ['-c', script, 'test', arg], {
       env: { PATH: process.env.PATH, SP_NODE_ROLE: 'all', SP_AGENT_ENROLLMENT_TOKEN: token },
@@ -104,6 +104,29 @@ test('unconfigured install waits, enrollment and restart always force agent mode
   fs.writeFileSync(dir + '/agent-keys.json', 'dummy');
   assert.equal(run(''), 'agent serve');
   assert.match(run('', 'health'), /healthcheck/);
+});
+
+test('LAN discovery requires explicit opt-in and a nonempty allowlist', () => {
+  const script = fs.readFileSync(require.resolve(app + 'start.sh.template'), 'utf8')
+    .replaceAll('/tools/busybox ', '')
+    .replaceAll('/app/solidping', '/bin/echo "$SP_AGENT_DISCOVERY_ENABLED" "${SP_AGENT_DISCOVERY_CIDRS:-none}"');
+  function run(enabled, cidrs, arg = '') {
+    const result = spawnSync('/bin/sh', ['-c', script, 'test', arg], {
+      env: { PATH: process.env.PATH, SP_AGENT_ENROLLMENT_TOKEN: 'spe_test',
+        SP_AGENT_DISCOVERY_ENABLED: enabled, SP_AGENT_DISCOVERY_CIDRS: cidrs },
+      timeout: 2000, encoding: 'utf8'
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  }
+  assert.equal(run(), 'false none serve');
+  assert.equal(run('false', 'invalid'), 'false none serve');
+  for (const empty of [undefined, '', '  ', ' , , ']) {
+    assert.equal(run('true', empty), 'false none serve');
+  }
+  const list = '192.0.2.0/28,198.51.100.0/28';
+  assert.equal(run('true', list), 'true ' + list + ' serve');
+  assert.equal(run('true', list, 'health'), 'true ' + list + ' healthcheck');
 });
 
 test('status only reports connected for a successful loopback probe', async t => {

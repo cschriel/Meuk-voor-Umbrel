@@ -41,6 +41,9 @@ Remove the one-time token in Umbrel App Settings and save. Your agent will recon
 <code>unix:///var/run/docker.sock</code>
 <p>Leave the container blank to check Docker itself. Enter a container name for individual health checks or enable container discovery.</p>
 <p>The local proxy shares container metadata and health. It blocks changes, logs and environment variables.</p>
+</section><section><h2>Optional LAN discovery</h2>
+<p>Docker discovery works with LAN discovery off. To allow LAN discovery, open <b>App Settings → Advanced → Environment Variables</b>. Enter your authorized IPv4 network prefixes in <code>SP_AGENT_DISCOVERY_CIDRS</code> and set <code>SP_AGENT_DISCOVERY_ENABLED</code> to <code>true</code>.</p>
+<p>An empty list keeps LAN discovery off. If an invalid prefix prevents startup, turn discovery off in Umbrel and save.</p>
 </section><footer>Only enroll with an organization you trust to check your network. <a href="/">Refresh status</a></footer></main></html>`;
 }
 

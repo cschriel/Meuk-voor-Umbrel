@@ -1,11 +1,25 @@
 #!/bin/sh
 set -eu
-# Avoid named shell expansions in Umbrel's envsubst template. Settings changes
-# recreate this container, so an unconfigured install can simply sleep.
+# Settings changes recreate this container, so an unconfigured install can sleep.
 if [ ! -s /data/agent-keys.json ] && ! /tools/busybox env | /tools/busybox grep -q '^SP_AGENT_ENROLLMENT_TOKEN=.'; then
   if [ "$*" = health ]; then exit 0; fi
   echo "Waiting for enrollment through Umbrel App Settings."
   while true; do /tools/busybox sleep 3600; done
+fi
+# The default-value expansions below survive Umbrel's envsubst. SolidPing
+# validates nonempty lists even when disabled, so ignore dormant settings.
+if [ "${SP_AGENT_DISCOVERY_ENABLED:-false}" = true ]; then
+  case "${SP_AGENT_DISCOVERY_CIDRS:-}" in
+    *[![:space:],]*) ;;
+    *)
+      echo "LAN discovery disabled. Supply an IPv4 network allowlist in Umbrel App Settings." >&2
+      export SP_AGENT_DISCOVERY_ENABLED=false
+      ;;
+  esac
+fi
+if [ "${SP_AGENT_DISCOVERY_ENABLED:-false}" != true ]; then
+  export SP_AGENT_DISCOVERY_ENABLED=false
+  unset SP_AGENT_DISCOVERY_CIDRS
 fi
 if [ "$*" = health ]; then exec /app/solidping healthcheck; fi
 export SP_NODE_ROLE=agent

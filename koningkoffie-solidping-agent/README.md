@@ -26,6 +26,19 @@ Choose this private location in the SolidPing dashboard. Use LAN addresses for o
 
 See the [check reference](https://docs.solidping.io/docs/features/check-types) for options. SolidPing automatically creates a location liveness check. Attach a notification policy so it can alert you if the agent goes offline.
 
+## Optional LAN discovery
+
+Package `0.78.0.1` adds two settings under **App Settings → Advanced → Environment Variables**. Existing installations keep their identity and Docker checks. Leave LAN discovery off if you only need Docker discovery or checks for known devices.
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `SP_AGENT_DISCOVERY_ENABLED` | `false` | Allow the organization to request LAN discovery from this agent. |
+| `SP_AGENT_DISCOVERY_CIDRS` | Empty | Limit LAN discovery to a comma-separated list of IPv4 network prefixes in CIDR notation. |
+
+Use only networks you administer. Your SolidPing server receives discovery results. This allowlist applies only to LAN discovery. It does not restrict ordinary checks.
+
+Save both settings together. An empty list leaves discovery off so the agent can continue monitoring. SolidPing validates nonempty lists when enabled and can reject a malformed prefix at startup. If that happens, set the switch to `false` and save. The launcher will ignore the saved list until you enable discovery again.
+
 ## Docker access
 
 Only the network-isolated proxy mounts Umbrel's Docker socket. The agent receives a separate Unix socket. The proxy permits daemon ping, container listing and inspection by name or ID. It strips commands, environment variables, labels, mounts, ports and health log output. It returns names, IDs, images, state, health, start times and restart counts. It blocks mutations, logs, stats and unrestricted Docker API requests. This package is independent of Checkmate.

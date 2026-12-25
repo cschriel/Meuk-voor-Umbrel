@@ -56,7 +56,7 @@ Each app's `umbrel-app.yml` records its packaged version.
 | Capture (included with Checkmate) | [2.1.0](https://github.com/bluewave-labs/capture/releases/tag/v2.1.1) |
 | Keystone | [0.1.15](https://github.com/seeARMS/keystone/releases/tag/v0.1.15) |
 | Scrypted | [0.150.0](https://github.com/koush/scrypted/tree/v0.150.0) |
-| SolidPing Agent | [0.78.0](https://github.com/solidping/solidping/releases/tag/v0.78.0) |
+| SolidPing Agent | [0.78.0](https://github.com/solidping/solidping/releases/tag/v0.78.0) (package 0.78.0.1) |
 
 ## Getting started
 
@@ -142,7 +142,7 @@ Keystone is an unofficial community project, unaffiliated with Ubiquiti. This pa
 
 On umbrelOS 2.0 or later, create a private location in SolidPing. Open **App Settings → Advanced → Environment Variables** in Umbrel and save the one-time token in `SP_AGENT_ENROLLMENT_TOKEN`. Set `SP_AGENT_SERVER_URL` first if you run your own HTTPS server. Remove the token once connected. Keep **Require Umbrel login** enabled.
 
-Use `unix:///var/run/docker.sock` for Docker checks on that private location. The agent has access to a filtered proxy. Read the [agent guide](koningkoffie-solidping-agent/README.md) for permissions, enrollment, recovery and on-device tests. This package still needs verification on Umbrel hardware.
+Use `unix:///var/run/docker.sock` for Docker checks on that private location. The agent has access to a filtered proxy. Docker discovery works independently of [optional LAN discovery](koningkoffie-solidping-agent/README.md#optional-lan-discovery), which defaults to off. Read the [agent guide](koningkoffie-solidping-agent/README.md) for permissions, enrollment, recovery and on-device tests. This package still needs verification on Umbrel hardware.
 
 ## Support
 

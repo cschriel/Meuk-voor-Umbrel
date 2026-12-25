@@ -3,7 +3,7 @@ id: koningkoffie-solidping-agent
 name: SolidPing Agent
 tagline: Check your network and Docker containers from Umbrel
 category: networking
-version: "0.78.0"
+version: "0.78.0.1"
 icon: https://raw.githubusercontent.com/solidping/solidping/v0.78.0/res/favicons/favicon-512.png
 storage:
   dataRoot: data
@@ -15,6 +15,15 @@ environment:
   - name: SP_AGENT_ENROLLMENT_TOKEN
     services: [agent]
     note: "Paste the one-time spe_ token from Organization → Private locations. After the agent connects, remove this setting and save again. Umbrel stores settings in plain text."
+  - name: SP_AGENT_DISCOVERY_ENABLED
+    services: [agent]
+    default: "false"
+    options: ["false", "true"]
+    note: "Allow LAN discovery for your SolidPing organization only on the networks listed below. An empty list keeps it off. Docker discovery works independently."
+  - name: SP_AGENT_DISCOVERY_CIDRS
+    services: [agent]
+    default: ""
+    note: "Comma-separated IPv4 network prefixes in CIDR notation. Use only networks you administer. Invalid prefixes can prevent startup. Turn LAN discovery off to recover."
 description: >-
   Run checks from your home network for an existing SolidPing account or server.
   Create a private location in SolidPing, then open the app for enrollment
@@ -28,8 +37,9 @@ description: >-
   Docker control operations and filters out logs, mounts, labels and environment
   variables. LAN discovery is disabled by default.
 releaseNotes: >-
-  First community package with private agent enrollment, connection status
-  and filtered Docker monitoring. Test on your Umbrel before relying on alerts.
+  Adds optional LAN discovery and an IPv4 network allowlist in App Settings
+  under Advanced → Environment Variables. LAN discovery stays off by default.
+  Keeps SolidPing 0.78.0, your enrolled identity and Docker checks unchanged.
 developer: SolidPing
 website: https://www.solidping.io
 dependencies: []

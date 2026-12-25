@@ -54,6 +54,7 @@ services:
       SP_AGENT_IGNORE_VERSION_DRIFT: "true"
       SP_AGENT_SELF_UPDATE: "false"
       SP_AGENT_DISCOVERY_ENABLED: "false"
+      SP_AGENT_DISCOVERY_CIDRS: ""
       SP_CHECKERS_DOCKER_SOCKET_PATHS: /var/run/docker.sock
     volumes:
       - launcher:/tools:ro

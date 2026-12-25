@@ -24,7 +24,16 @@ ruby -ryaml -e '
   proxy = services.delete("app_proxy")
   abort unless proxy["environment"]["APP_HOST"] == manifest["id"] + "_agent_1"
   abort unless services["agent"]["environment"]["SP_NODE_ROLE"] == "agent"
-  abort unless services["agent"]["image"].include?(":" + manifest["version"] + "@sha256:")
+  # A fourth version component identifies an Umbrel-only packaging update.
+  version = manifest.fetch("version").split(".").first(3).join(".")
+  abort unless services["agent"]["image"].include?(":" + version + "@sha256:")
+  settings = manifest.fetch("environment").to_h { |setting| [setting.fetch("name"), setting] }
+  {"SP_AGENT_DISCOVERY_ENABLED" => "false", "SP_AGENT_DISCOVERY_CIDRS" => ""}.each do |name, default|
+    abort unless settings.fetch(name).fetch("services") == ["agent"]
+    abort unless settings[name].fetch("default") == default
+    abort unless services["agent"]["environment"].fetch(name) == default
+  end
+  abort unless settings["SP_AGENT_DISCOVERY_ENABLED"]["options"] == ["false", "true"]
   abort unless services.all? { |_, s| !s.key?("ports") && s["image"].match?(/@sha256:[0-9a-f]{64}$/) }
   abort unless services.select { |_, s| s.fetch("volumes", []).any? { |v| v.start_with?("/var/run/docker.sock:") } }.keys == ["docker_proxy"]
   services["agent"]["environment"]["SP_AGENT_SERVER_URL"] = "http://127.0.0.1:49999"
@@ -69,10 +78,12 @@ docker run --rm --volumes-from "$id:ro" --network none --user 65532:65532 --grou
   });
   check("GET", "/containers/"+process.argv[1]+"/logs", 403);
 ' "$id"
-# Exercise the real binary with a dummy token and no reachable server.
-docker compose run -d --no-deps --name "$COMPOSE_PROJECT_NAME-probe" -e SP_AGENT_ENROLLMENT_TOKEN=spe_dummy agent
+# Exercise the empty-list fallback after envsubst with no reachable server.
+docker compose run -d --no-deps --name "$COMPOSE_PROJECT_NAME-probe" \
+  -e SP_AGENT_ENROLLMENT_TOKEN=spe_dummy -e SP_AGENT_DISCOVERY_ENABLED=true agent
 for i in {1..20}; do
   if docker logs "$COMPOSE_PROJECT_NAME-probe" 2>&1 | grep -q 'Starting deported agent'; then
+    docker logs "$COMPOSE_PROJECT_NAME-probe" 2>&1 | grep -F 'LAN discovery disabled.'
     exit 0
   fi
   sleep 1
