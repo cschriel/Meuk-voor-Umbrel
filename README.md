@@ -52,11 +52,11 @@ Each app's `umbrel-app.yml` records its packaged version.
 |---|---|
 | Reactive Resume | [6.1.3](https://github.com/reactive-resume/reactive-resume/releases/tag/v6.1.3) |
 | Tdarr | [3.14.00](https://github.com/HaveAGitGat/Tdarr/releases/tag/3.14.00) |
-| Checkmate | [4.3.0](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.4.0) |
-| Capture (included with Checkmate) | [2.1.0](https://github.com/bluewave-labs/capture/releases/tag/v2.1.1) |
+| Checkmate | [4.4.0](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.4.0) |
+| Capture (included with Checkmate) | [2.1.1](https://github.com/bluewave-labs/capture/releases/tag/v2.1.1) |
 | Keystone | [0.1.15](https://github.com/seeARMS/keystone/releases/tag/v0.1.15) |
 | Scrypted | [0.150.0](https://github.com/koush/scrypted/tree/v0.150.0) |
-| SolidPing Agent | [0.78.0](https://github.com/solidping/solidping/releases/tag/v0.78.0) (package 0.78.0.1) |
+| SolidPing Agent | [0.78.1](https://github.com/solidping/solidping/releases/tag/v0.78.1) |
 
 ## Getting started
 
@@ -111,6 +111,8 @@ Email notifications need SMTP settings. Public status pages are visible to anyon
 This package requires an x86-64 CPU with AVX or an ARMv8.2-A or newer CPU. Raspberry Pi 4 is not supported.
 
 For diagnostics and backup or restore instructions, see the [Checkmate operations guide](koningkoffie-checkmate/OPERATIONS.md).
+
+If you installed package `4.4.0`, update to `4.4.0.1` or later. The original package used an image built from Checkmate 4.3.0. The corrected image includes monitor groups.
 
 When upgrading from Checkmate 4.1.x, back up first. The 4.2 series builds daily history summaries on first startup and applies your check-retention setting to old geo checks. Version 4.2.1 fixes Capture authentication for infrastructure monitors; no Capture settings change is needed. See the [4.2.0 migration notes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.0) and [4.2.1 fixes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.1).
 

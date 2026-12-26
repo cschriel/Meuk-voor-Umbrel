@@ -43,7 +43,15 @@ def current_tag(compose, name):
     return match[1]
 
 
-def verified_image(name, tag):
+def verified_image(name, tag, github_headers=None):
+    version(tag)
+    # Checkmate has published a new tag with the previous release's code.
+    # Capture's ko images do not expose an OCI revision label.
+    if name == 'checkmate':
+        url = f'https://api.github.com/repos/{PROJECTS[name]}/commits/{tag}'
+        revision = json.loads(fetch(url, github_headers)[0])['sha']
+        if not re.fullmatch(r'[0-9a-f]{40}', revision):
+            raise ValueError('Invalid Checkmate release commit')
     repo = 'bluewave-labs/' + name
     token = json.loads(fetch(f'https://ghcr.io/token?service=ghcr.io&scope=repository:{repo}:pull')[0])['token']
     headers = {'Authorization': 'Bearer ' + token, 'Accept': ACCEPT}
@@ -63,8 +71,20 @@ def verified_image(name, tag):
         if child is None:
             raise ValueError(f'{name}:{tag} missing linux/{arch}')
         # An index can exist before its referenced platform images are available.
-        manifest(child['digest'])
+        platform, _ = manifest(child['digest'])
+        if name == 'checkmate':
+            config = platform['config']['digest']
+            raw, _ = fetch(f'https://ghcr.io/v2/{repo}/blobs/{config}', headers)
+            if 'sha256:' + hashlib.sha256(raw).hexdigest() != config:
+                raise ValueError('Image configuration digest mismatch')
+            labels = json.loads(raw)['config'].get('Labels') or {}
+            if labels.get('org.opencontainers.image.revision') != revision:
+                raise ValueError(f'Checkmate {tag} linux/{arch} does not match release commit {revision}')
     return digest
+
+
+def release_link(repo, tag):
+    return f'[{tag.removeprefix("v")}](https://github.com/{repo}/releases/tag/{tag})'
 
 
 def update(manifest, compose, readme, updates):
@@ -90,11 +110,7 @@ def update(manifest, compose, readme, updates):
         notes.append(f'{name.capitalize()} {tag.removeprefix("v")}: https://github.com/{repo}/releases/tag/{tag}')
         if name == 'capture':
             manifest = manifest.replace(f'Capture {old.removeprefix("v")} is included', f'Capture {tag.removeprefix("v")} is included')
-            readme = readme.replace(f'[Capture {old.removeprefix("v")}]', f'[Capture {tag.removeprefix("v")}]')
-        readme = readme.replace(f'https://github.com/{repo}/releases/tag/{old}', f'https://github.com/{repo}/releases/tag/{tag}')
-        if name == 'checkmate':
-            readme = readme.replace(f'[{old}]', f'[{tag}]')
-            # Keep the verified existing icon asset; new releases need not retain it.
+        readme = replace_once(re.escape(release_link(repo, old)), release_link(repo, tag), readme)
     if 'checkmate' in updates:
         new_package = updates['checkmate'][0].removeprefix('v')
     else:
@@ -123,7 +139,7 @@ def main():
         if version(tag) <= version(current_tag(contents[1], name)):
             print(f'{name}: already current')
             continue
-        digest = verified_image(name, tag)
+        digest = verified_image(name, tag, headers)
         updates[name] = (tag, digest)
         print(f'{name}: {tag}@{digest}')
     updated = update(*contents, updates)

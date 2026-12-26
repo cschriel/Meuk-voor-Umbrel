@@ -27,7 +27,7 @@ services:
       - ${APP_DATA_DIR}/data:/data
 
   agent:
-    image: ghcr.io/solidping/solidping:0.78.0@sha256:83e5e97a8b1acdda7a34b517e020a33b61dce737f4defb64746811c7cbf41c72
+    image: ghcr.io/solidping/solidping:0.78.1@sha256:3b677e9b6f9963a866e60ed48159da1f29fcb6ea8b669c8be8bde2516a80b9b3
     hostname: umbrel-agent
     user: "65532:65532"
     group_add: ["1000"]

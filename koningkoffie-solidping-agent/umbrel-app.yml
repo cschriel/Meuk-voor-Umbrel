@@ -3,8 +3,8 @@ id: koningkoffie-solidping-agent
 name: SolidPing Agent
 tagline: Check your network and Docker containers from Umbrel
 category: networking
-version: "0.78.0.1"
-icon: https://raw.githubusercontent.com/solidping/solidping/v0.78.0/res/favicons/favicon-512.png
+version: "0.78.1"
+icon: https://raw.githubusercontent.com/solidping/solidping/v0.78.1/res/favicons/favicon-512.png
 storage:
   dataRoot: data
 environment:
@@ -37,9 +37,9 @@ description: >-
   Docker control operations and filters out logs, mounts, labels and environment
   variables. LAN discovery is disabled by default.
 releaseNotes: >-
-  Adds optional LAN discovery and an IPv4 network allowlist in App Settings
-  under Advanced → Environment Variables. LAN discovery stays off by default.
-  Keeps SolidPing 0.78.0, your enrolled identity and Docker checks unchanged.
+  Updates the private agent to SolidPing 0.78.1. Your enrollment, Docker checks
+  and LAN discovery settings are preserved. This package updates only the agent.
+  https://github.com/solidping/solidping/releases/tag/v0.78.1
 developer: SolidPing
 website: https://www.solidping.io
 dependencies: []
