@@ -74,9 +74,9 @@ The procurement process is now complete. Please file your imaginary receipt.
 
 ### Reactive Resume
 
-- Create your own account on first launch and use your Umbrel's local IPv4 address to sign in.
-- This package is configured for personal use on your local network.
-- Email delivery and password recovery by email need additional SMTP configuration. The AI Agent workspace is not included.
+- By default, register and sign in at `http://<Umbrel-IPv4>:3067`.
+- If you use a reverse proxy, open the app's Umbrel settings under **Advanced → Environment variables**. Set `APP_URL` to the exact address you use, such as `https://resume.example.com`. Include any nonstandard port and omit the path. If the setting isn't listed, add it under **Custom variables** for the `server` service. Select **Apply and restart** and use that address for registration and sign-in. A different address can cause **Invalid Origin**.
+- Email delivery and password recovery by email need additional SMTP configuration. For the AI assistant, connect your own provider in Reactive Resume under **Settings → AI**.
 
 ### Tdarr
 
