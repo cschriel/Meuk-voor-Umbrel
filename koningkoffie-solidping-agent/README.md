@@ -14,6 +14,12 @@ Only enroll with a trusted organization. People who can configure checks there c
 
 If the page stays disconnected, check the URL, outbound WebSocket connectivity and the token's expiry. Use a fresh token for a failed initial enrollment. The status page reads the agent's loopback health endpoint, which may take about 90 seconds to reflect a lost connection.
 
+## Network access
+
+In **App Settings → Advanced → Environment Variables**, set `SP_AGENT_ALLOWED_NETWORKS` to the complete list of networks checks may reach. For example, `public,192.168.1.0/24` permits internet checks and one LAN. Replace the example subnet with your own. Use just the subnet for LAN-only checks. Docker socket checks work independently.
+
+With this setting blank, new agents default to public addresses only. Agents enrolled before 0.79 keep their previous access and show a warning. Set the networks you need before upgrading to the first release on or after July 1, 2027. See [SolidPing’s network access guide](https://github.com/solidping/solidping/blob/v0.79.1/web/docs/docs/features/private-locations.md).
+
 ## Create checks
 
 Choose this private location in the SolidPing dashboard. Use LAN addresses for other devices. Loopback refers to the agent's own network namespace.
@@ -22,20 +28,20 @@ Choose this private location in the SolidPing dashboard. Use LAN addresses for o
 - **Individual containers** — Use the same socket and specify the container name so the check survives recreation. If a Docker health check exists, SolidPing requires it to report healthy. You can enable restart-loop warnings. Set the daemon check as a dependency to reduce duplicate alerts.
 - **Apps** — Pair the container check with an HTTP check on the application's own health endpoint. Check the expected response so an Umbrel login screen cannot count as success.
 - **Host resources** — Choose `/data` as the disk path to measure the filesystem holding this app's data. CPU and memory figures depend on the host's Docker configuration. Other disks, host files and hardware sensors are not mounted.
-- **Network** — Check your gateway, DNS resolver or other internal services. LAN discovery starts disabled. Private checks are still allowed. Browser checks require a separate Chrome service.
+- **Network** — Check your gateway, DNS resolver or other internal services. LAN discovery starts disabled. Browser checks require a separate Chrome service.
 
 See the [check reference](https://docs.solidping.io/docs/features/check-types) for options. SolidPing automatically creates a location liveness check. Attach a notification policy so it can alert you if the agent goes offline.
 
 ## Optional LAN discovery
 
-Package `0.78.0.1` adds two settings under **App Settings → Advanced → Environment Variables**. Existing installations keep their identity and Docker checks. Leave LAN discovery off if you only need Docker discovery or checks for known devices.
+Configure discovery under **App Settings → Advanced → Environment Variables**. Leave LAN discovery off if you only need Docker discovery or checks for known devices.
 
 | Setting | Default | Purpose |
 |---|---|---|
 | `SP_AGENT_DISCOVERY_ENABLED` | `false` | Allow the organization to request LAN discovery from this agent. |
 | `SP_AGENT_DISCOVERY_CIDRS` | Empty | Limit LAN discovery to a comma-separated list of IPv4 network prefixes in CIDR notation. |
 
-Use only networks you administer. Your SolidPing server receives discovery results. This allowlist applies only to LAN discovery. It does not restrict ordinary checks.
+Use only networks you administer. Your SolidPing server receives discovery results. Discovery only scans addresses permitted by both `SP_AGENT_DISCOVERY_CIDRS` and `SP_AGENT_ALLOWED_NETWORKS`. The discovery list does not restrict ordinary checks.
 
 Save both settings together. An empty list leaves discovery off so the agent can continue monitoring. SolidPing validates nonempty lists when enabled and can reject a malformed prefix at startup. If that happens, set the switch to `false` and save. The launcher will ignore the saved list until you enable discovery again.
 

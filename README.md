@@ -50,13 +50,13 @@ Each app's `umbrel-app.yml` records its packaged version.
 
 | App | Version |
 |---|---|
-| Reactive Resume | [6.1.3](https://github.com/reactive-resume/reactive-resume/releases/tag/v6.1.3) |
+| Reactive Resume | [6.1.4](https://github.com/reactive-resume/reactive-resume/releases/tag/v6.1.4) |
 | Tdarr | [3.14.00](https://github.com/HaveAGitGat/Tdarr/releases/tag/3.14.00) |
 | Checkmate | [4.4.0](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.4.0) |
 | Capture (included with Checkmate) | [2.1.1](https://github.com/bluewave-labs/capture/releases/tag/v2.1.1) |
 | Keystone | [0.1.15](https://github.com/seeARMS/keystone/releases/tag/v0.1.15) |
 | Scrypted | [0.150.0](https://github.com/koush/scrypted/tree/v0.150.0) |
-| SolidPing Agent | [0.78.1](https://github.com/solidping/solidping/releases/tag/v0.78.1) |
+| SolidPing Agent | [0.79.1](https://github.com/solidping/solidping/releases/tag/v0.79.1) |
 
 ## Getting started
 
@@ -143,6 +143,8 @@ Keystone is an unofficial community project, unaffiliated with Ubiquiti. This pa
 ### SolidPing Agent
 
 On umbrelOS 2.0 or later, create a private location in SolidPing. Open **App Settings → Advanced → Environment Variables** in Umbrel and save the one-time token in `SP_AGENT_ENROLLMENT_TOKEN`. Set `SP_AGENT_SERVER_URL` first if you run your own HTTPS server. Remove the token once connected. Keep **Require Umbrel login** enabled.
+
+New agents need explicit permission for LAN checks. Set `SP_AGENT_ALLOWED_NETWORKS` to the networks you want to monitor. See [network access](koningkoffie-solidping-agent/README.md#network-access) for examples and the migration timeline.
 
 Use `unix:///var/run/docker.sock` for Docker checks on that private location. The agent has access to a filtered proxy. Docker discovery works independently of [optional LAN discovery](koningkoffie-solidping-agent/README.md#optional-lan-discovery), which defaults to off. Read the [agent guide](koningkoffie-solidping-agent/README.md) for permissions, enrollment, recovery and on-device tests. This package still needs verification on Umbrel hardware.
 

@@ -26,7 +26,7 @@ p,li{color:#c7d4e4;margin:.65em 0}ol{padding-left:22px;margin-bottom:0}
 span{display:flex;align-items:center;gap:9px;font-weight:600}span:before{content:"";width:10px;height:10px;border-radius:50%;background:` + (online ? '#64e5ad' : '#ffc669') + `}
 code{color:#abceff;overflow-wrap:anywhere}a{color:#92d8ff}footer{font-size:14px;color:#aab8ca}
 </style><main><header><h1>SolidPing Agent</h1><span>` + state + `</span></header>
-<p>Private location · Umbrel · v0.78.1</p>
+<p>Private location · Umbrel · v0.79.1</p>
 <section>` + (online ? `
 <h2>Verify enrollment</h2>
 <p>Confirm that Umbrel appears online under <b>Organization → Private locations</b>.
@@ -41,9 +41,10 @@ Remove the one-time token in Umbrel App Settings and save. Your agent will recon
 <code>unix:///var/run/docker.sock</code>
 <p>Leave the container blank to check Docker itself. Enter a container name for individual health checks or enable container discovery.</p>
 <p>The local proxy shares container metadata and health. It blocks changes, logs and environment variables.</p>
-</section><section><h2>Optional LAN discovery</h2>
-<p>Docker discovery works with LAN discovery off. To allow LAN discovery, open <b>App Settings → Advanced → Environment Variables</b>. Enter your authorized IPv4 network prefixes in <code>SP_AGENT_DISCOVERY_CIDRS</code> and set <code>SP_AGENT_DISCOVERY_ENABLED</code> to <code>true</code>.</p>
-<p>An empty list keeps LAN discovery off. If an invalid prefix prevents startup, turn discovery off in Umbrel and save.</p>
+</section><section><h2>LAN checks and discovery</h2>
+<p>New agents check public addresses only by default. In Umbrel, open <b>App Settings → Advanced → Environment Variables</b>. Set <code>SP_AGENT_ALLOWED_NETWORKS</code> to the networks you allow, for example <code>public,192.168.1.0/24</code>. Replace the example subnet with your own.</p>
+<p>Docker discovery works with LAN discovery off. For discovery, enter the allowed IPv4 prefixes you want to scan in <code>SP_AGENT_DISCOVERY_CIDRS</code> and set <code>SP_AGENT_DISCOVERY_ENABLED</code> to <code>true</code>.</p>
+<p>An empty list keeps LAN discovery off. If startup fails, correct any invalid network prefixes in Umbrel and save.</p>
 </section><footer>Only enroll with an organization you trust to check your network. <a href="/">Refresh status</a></footer></main></html>`;
 }
 

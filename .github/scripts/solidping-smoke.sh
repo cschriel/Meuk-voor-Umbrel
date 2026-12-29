@@ -28,7 +28,7 @@ ruby -ryaml -e '
   version = manifest.fetch("version").split(".").first(3).join(".")
   abort unless services["agent"]["image"].include?(":" + version + "@sha256:")
   settings = manifest.fetch("environment").to_h { |setting| [setting.fetch("name"), setting] }
-  {"SP_AGENT_DISCOVERY_ENABLED" => "false", "SP_AGENT_DISCOVERY_CIDRS" => ""}.each do |name, default|
+  {"SP_AGENT_ALLOWED_NETWORKS" => "", "SP_AGENT_DISCOVERY_ENABLED" => "false", "SP_AGENT_DISCOVERY_CIDRS" => ""}.each do |name, default|
     abort unless settings.fetch(name).fetch("services") == ["agent"]
     abort unless settings[name].fetch("default") == default
     abort unless services["agent"]["environment"].fetch(name) == default
