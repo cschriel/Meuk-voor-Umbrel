@@ -2,6 +2,7 @@ name: Update Scrypted
 
 on:
   workflow_dispatch:
+  pull_request:
   push:
     branches: [master]
     paths:
@@ -14,6 +15,7 @@ permissions:
 
 jobs:
   test:
+    name: Validate Scrypted package
     runs-on: ubuntu-latest
     timeout-minutes: 12
     outputs:
@@ -66,17 +68,21 @@ jobs:
           exit 1
 
   publish:
+    name: Open Scrypted update pull request
     needs: test
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
     permissions:
       contents: write
+      pull-requests: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Publish only the tested image
+      - name: Open a PR for only the tested image
         env:
           TESTED_IMAGE: ${{ needs.test.outputs.image }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
           APP_DATA_DIR: ${{ runner.temp }}/scrypted
         run: |
           set -euo pipefail
@@ -88,7 +94,4 @@ jobs:
             echo "Scrypted is up to date." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'chore: update Scrypted to the latest stable release'
-          git push origin HEAD:master
+          bash .github/scripts/publish-update-pr.sh scrypted 'Update Scrypted to the latest stable release'

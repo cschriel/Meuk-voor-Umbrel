@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: update-checkmate
@@ -14,6 +15,7 @@ concurrency:
 
 jobs:
   update:
+    if: github.ref_name == github.event.repository.default_branch
     # MongoDB's pinned image rejects the newer kernels on 24.04/26.04 runners.
     # Revisit after adopting a MongoDB image with SERVER-131779 fixed:
     # https://github.com/actions/runner-images/issues/15005
@@ -48,20 +50,14 @@ jobs:
         run: |
           node --test .github/scripts/test-checkmate-proxy.cjs
           python3 .github/scripts/checkmate-smoke.py
-      # GITHUB_TOKEN pushes do not trigger the separate push validation workflow.
-      # Keep every required check above this step in the same job.
-      - name: Publish tested update
+      # Keep the existing pre-publication tests; the PR must also pass CI.
+      - name: Open tested update pull request
         if: steps.changes.outputs.updated == 'true'
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git diff --check
           git add -- koningkoffie-checkmate/docker-compose.yml koningkoffie-checkmate/umbrel-app.yml README.md
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'chore: update Checkmate and Capture'
-          # A concurrent change must reject this push. The next run will test
-          # against the new default branch; never rebase or force-push here.
-          git push origin "HEAD:${DEFAULT_BRANCH}"
-          echo "Published tested Checkmate/Capture update: $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          bash .github/scripts/publish-update-pr.sh checkmate 'Update Checkmate and Capture'

@@ -2,11 +2,6 @@ name: Validate Checkmate package
 
 on:
   pull_request:
-    paths:
-      - 'koningkoffie-checkmate/**'
-      - '.github/scripts/*checkmate*'
-      - '.github/workflows/*checkmate*'
-      - 'README.md'
   push:
     branches: [master]
     paths:
@@ -20,6 +15,7 @@ permissions:
 
 jobs:
   validate:
+    name: Validate Checkmate package
     # MongoDB's pinned image rejects the newer kernels on 24.04/26.04 runners.
     # Revisit after adopting a MongoDB image with SERVER-131779 fixed:
     # https://github.com/actions/runner-images/issues/15005
@@ -27,6 +23,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - run: python3 -m unittest discover -s .github/scripts -p 'test_checkmate*.py'
       - run: ruby .github/scripts/validate_checkmate.rb
       - run: node --test .github/scripts/test-checkmate-proxy.cjs
