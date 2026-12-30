@@ -56,7 +56,7 @@ Each app's `umbrel-app.yml` records its packaged version.
 | Capture (included with Checkmate) | [2.1.1](https://github.com/bluewave-labs/capture/releases/tag/v2.1.1) |
 | Keystone | [0.1.15](https://github.com/seeARMS/keystone/releases/tag/v0.1.15) |
 | Scrypted | [0.150.0](https://github.com/koush/scrypted/tree/v0.150.0) |
-| SolidPing Agent | [0.79.1](https://github.com/solidping/solidping/releases/tag/v0.79.1) |
+| SolidPing Agent | [0.80.0](https://github.com/solidping/solidping/releases/tag/v0.80.0) |
 
 ## Getting started
 

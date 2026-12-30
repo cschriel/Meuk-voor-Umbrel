@@ -18,7 +18,7 @@ If the page stays disconnected, check the URL, outbound WebSocket connectivity a
 
 In **App Settings → Advanced → Environment Variables**, set `SP_AGENT_ALLOWED_NETWORKS` to the complete list of networks checks may reach. For example, `public,192.168.1.0/24` permits internet checks and one LAN. Replace the example subnet with your own. Use just the subnet for LAN-only checks. Docker socket checks work independently.
 
-With this setting blank, new agents default to public addresses only. Agents enrolled before 0.79 keep their previous access and show a warning. Set the networks you need before upgrading to the first release on or after July 1, 2027. See [SolidPing’s network access guide](https://github.com/solidping/solidping/blob/v0.79.1/web/docs/docs/features/private-locations.md).
+With this setting blank, new agents default to public addresses only. Agents enrolled before 0.79 keep their previous access and show a warning. Set the networks you need before upgrading to the first release on or after July 1, 2027. See [SolidPing’s network access guide](https://github.com/solidping/solidping/blob/v0.80.0/web/docs/docs/features/private-locations.md).
 
 ## Create checks
 
