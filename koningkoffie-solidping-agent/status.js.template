@@ -26,7 +26,7 @@ p,li{color:#c7d4e4;margin:.65em 0}ol{padding-left:22px;margin-bottom:0}
 span{display:flex;align-items:center;gap:9px;font-weight:600}span:before{content:"";width:10px;height:10px;border-radius:50%;background:` + (online ? '#64e5ad' : '#ffc669') + `}
 code{color:#abceff;overflow-wrap:anywhere}a{color:#92d8ff}footer{font-size:14px;color:#aab8ca}
 </style><main><header><h1>SolidPing Agent</h1><span>` + state + `</span></header>
-<p>Private location · Umbrel · v0.79.1</p>
+<p>Private location · Umbrel · v0.80.0</p>
 <section>` + (online ? `
 <h2>Verify enrollment</h2>
 <p>Confirm that Umbrel appears online under <b>Organization → Private locations</b>.
