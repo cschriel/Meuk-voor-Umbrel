@@ -1,0 +1,20 @@
+name: Validate Umbrel appstore
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  manifests:
+    name: Validate appstore manifests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: ruby .github/scripts/validate_appstore.rb
+      - run: bash -n .github/scripts/publish-update-pr.sh
+      - run: python3 -m unittest discover -s .github/scripts -p 'test_publish_update_pr.py' -v

@@ -2,10 +2,6 @@ name: Validate Keystone package
 
 on:
   pull_request:
-    paths:
-      - 'koningkoffie-keystone/**'
-      - '.github/scripts/*keystone*'
-      - '.github/workflows/validate-keystone.yml'
   push:
     branches: [master]
     paths:
@@ -19,10 +15,13 @@ permissions:
 
 jobs:
   validate:
+    name: Validate Keystone package
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Fetch exact upstream source and prepare isolated validators
         run: |
           set -euo pipefail
