@@ -486,9 +486,9 @@ environment:
     note: "Log verbosity. DEBUG produces more detailed diagnostic output."
 category: automation
 name: Keystone
-version: "0.1.15"
+version: "0.1.16"
 tagline: Unlock local AI for UniFi Protect
-icon: https://raw.githubusercontent.com/seeARMS/keystone/v0.1.15/docs/images/icon.svg
+icon: https://raw.githubusercontent.com/seeARMS/keystone/v0.1.16/docs/images/icon.svg
 description: >-
   Install and open Keystone to complete guided network setup. Enter Protect’s
   address and an unused Keystone IP, then restart the app from Umbrel.
@@ -506,7 +506,8 @@ description: >-
 
 
   Open the status dashboard through Umbrel with Require Umbrel login enabled.
-  The upstream dashboard is read-only and has no authentication of its own.
+  The upstream dashboard has no authentication of its own and includes optional
+  media and animal-review actions. Keep access restricted to trusted administrators.
   Configuration, models, the search database and device adoption state persist
   in the app data directory. Intel inference and video acceleration support CPU
   fallback and share the GPU with other applications.
@@ -516,18 +517,14 @@ description: >-
   Physical Umbrel acceptance testing is required before relying on this package
   in production. Optional face models require separate licensing consideration.
 releaseNotes: >-
-  Updated Keystone from 0.1.14 to 0.1.15. Captions track motion across
-  frames more accurately. AI Port reduces duplicate alerts and reconnects
-  when video freezes while audio continues. Per-camera detection thresholds,
-  rotated face scans and optional Intel GPU transcription are available
-  through config.yaml. Speech transcription remains disabled by default.
-  Back up app data before upgrading. Existing devices with non-Ubiquiti MACs
-  on Protect 7.4.118+ need an adoption reset with --keep-tls-pins and re-adoption;
-  clear or update manually pinned device.mac/aiport.mac first. Follow the
-  package guide; the update does not automatically reset adopted devices.
-  Older Protect installations keep their adopted identities. Verify adoption,
-  Find Anything, Intel acceleration and enabled features after upgrading.
-  Release details: https://github.com/seeARMS/keystone/releases/tag/v0.1.15
+  Updated Keystone from 0.1.15 to 0.1.16. AI Port improves retries and false
+  alert filtering. Optional pet recognition/sharing and MQTT media remain off
+  by default. Keep Require Umbrel login enabled and restrict dashboard access
+  to trusted administrators; do not expose the upstream dashboard.
+  Back up app data before upgrading. Use direct vision API URLs and valid
+  rtsp:// or rtsps:// camera URLs without spaces. Existing adoption migration
+  guidance still applies; no automatic reset or YAML overwrite.
+  Release details: https://github.com/seeARMS/keystone/releases/tag/v0.1.16
 
 developer: seeARMS and Keystone contributors
 website: https://keystone.armstr.ng
