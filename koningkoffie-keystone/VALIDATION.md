@@ -2,6 +2,14 @@
 
 Assessment date: 2026-12-18. Package: `koningkoffie-keystone`, version 0.1.15, Keystone 0.1.15 Intel AIO, source `77aa0e24b6909844ce8717140ebddfc526193de6`. Target supplied by the operator: physical Intel N150 Umbrel Home, umbrelOS 2.0.1, 16 GB RAM, same VLAN as Protect.
 
+## 0.1.16 update verification (2027-01-01)
+
+- Verified the official GHCR Intel image tag, index digest `sha256:ebfe9ed562fe1a93d2cd9f8973dbbe32afcc2392b9568a6d4ec416165ab142fe`, Linux amd64 child configuration, AIO entrypoint and exact source revision `447bbc79a562eb730934dd44045490fc93975f4f`. PostgreSQL remains 17; license, notice and icon match upstream.
+- All 39 existing package tests passed against the release source, including configuration defaults, preservation, and localhost setup and gateway-proxy tests. The checksum-verified Docker Compose 2.40.3 rendered all four network states and preserved GPU/storage overrides. Manifest, YAML, template and live registry checks passed.
+- The release adds optional pet recognition and media actions. Existing exact-peer dashboard allowlists, authentication gateway, credentials stripping, feature defaults and permissions remain unchanged. The package does not configure pet sharing, add media credentials or enable new features. Review upstream dashboard-access guidance before enabling optional media actions.
+
+No physical Umbrel, live Protect, GPU or browser-login acceptance was performed; see the acceptance checklist.
+
 ## 0.1.15 update verification
 
 - Verified the GHCR Intel tag and index digest `sha256:12da06caf77711aa95b9b83ba4cf3f1bdf15bc7a590a9f728b0aab5b3902b6dd`, Linux amd64 platform, AIO entrypoint and source revision.

@@ -27,7 +27,7 @@ jobs:
           set -euo pipefail
           git init "$RUNNER_TEMP/keystone-upstream"
           git -C "$RUNNER_TEMP/keystone-upstream" remote add origin https://github.com/seeARMS/keystone.git
-          git -C "$RUNNER_TEMP/keystone-upstream" fetch --depth 1 origin 77aa0e24b6909844ce8717140ebddfc526193de6
+          git -C "$RUNNER_TEMP/keystone-upstream" fetch --depth 1 origin 447bbc79a562eb730934dd44045490fc93975f4f
           git -C "$RUNNER_TEMP/keystone-upstream" checkout --detach FETCH_HEAD
           python3 -m venv "$RUNNER_TEMP/keystone-validation"
           "$RUNNER_TEMP/keystone-validation/bin/pip" install -r .github/scripts/requirements-keystone-validation.txt

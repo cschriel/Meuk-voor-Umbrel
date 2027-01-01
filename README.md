@@ -54,7 +54,7 @@ Each app's `umbrel-app.yml` records its packaged version.
 | Tdarr | [3.14.00](https://github.com/HaveAGitGat/Tdarr/releases/tag/3.14.00) |
 | Checkmate | [4.4.0](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.4.0) |
 | Capture (included with Checkmate) | [2.1.1](https://github.com/bluewave-labs/capture/releases/tag/v2.1.1) |
-| Keystone | [0.1.15](https://github.com/seeARMS/keystone/releases/tag/v0.1.15) |
+| Keystone | [0.1.16](https://github.com/seeARMS/keystone/releases/tag/v0.1.16) |
 | Scrypted | [0.150.0](https://github.com/koush/scrypted/tree/v0.150.0) |
 | SolidPing Agent | [0.81.0](https://github.com/solidping/solidping/releases/tag/v0.81.0) |
 
@@ -124,7 +124,7 @@ When upgrading from Checkmate 4.1.x, back up first. The 4.2 series builds daily 
 - Feature switches and tuning are available in **App Settings → Advanced → Environment Variables**. Credentials and additional options belong in the persistent configuration file.
 - Before upgrading, stop the app and back up its complete data directory and Umbrel settings. Existing devices rejected by Protect 7.4.118+ need the [adoption migration](koningkoffie-keystone/README.md#protect-74118-adoption-migration), preserving TLS pins. Afterwards, verify adoption, Find Anything and any optional features you use.
 
-Keystone is an unofficial community project, unaffiliated with Ubiquiti. This package has local configuration and setup tests; the 0.1.15 upgrade still needs testing on physical Umbrel hardware. See the [Keystone guide](koningkoffie-keystone/README.md) for network setup, model choices, backup and recovery, and the [acceptance checklist](koningkoffie-keystone/ACCEPTANCE.md) for on-device checks.
+Keystone is an unofficial community project, unaffiliated with Ubiquiti. This package has local configuration and setup tests; the 0.1.16 upgrade still needs testing on physical Umbrel hardware. See the [Keystone guide](koningkoffie-keystone/README.md) for network setup, model choices, backup and recovery, and the [acceptance checklist](koningkoffie-keystone/ACCEPTANCE.md) for on-device checks.
 
 ### Scrypted
 
