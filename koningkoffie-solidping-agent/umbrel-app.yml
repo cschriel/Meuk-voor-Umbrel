@@ -3,8 +3,8 @@ id: koningkoffie-solidping-agent
 name: SolidPing Agent
 tagline: Check your network and Docker containers from Umbrel
 category: networking
-version: "0.80.0"
-icon: https://raw.githubusercontent.com/solidping/solidping/v0.80.0/res/favicons/favicon-512.png
+version: "0.81.0"
+icon: https://raw.githubusercontent.com/solidping/solidping/v0.81.0/res/favicons/favicon-512.png
 storage:
   dataRoot: data
 environment:
@@ -41,11 +41,11 @@ description: >-
   Docker control operations and filters out logs, mounts, labels and environment
   variables. LAN discovery is disabled by default.
 releaseNotes: >-
-  SolidPing Agent 0.80.0 supports relative timestamp comparisons in JSONPath
-  assertions for HTTP and MQTT checks and fixes integer settings in JavaScript
-  sub-checks. Existing network allowlists and enrollment data remain unchanged.
-  New agents still require explicit permission for LAN checks and discovery.
-  https://github.com/solidping/solidping/releases/tag/v0.80.0
+  SolidPing Agent 0.81.0 improves routing between agents with different network
+  allowlists and identifies the private agent responsible for each check result.
+  Release images include signed build provenance. Existing enrollment data and
+  network permissions remain unchanged by this package update.
+  https://github.com/solidping/solidping/releases/tag/v0.81.0
 developer: SolidPing
 website: https://www.solidping.io
 dependencies: []
