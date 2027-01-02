@@ -1,52 +1,63 @@
 # KoningKoffie's appstore ☕
 
-### Meuk voor Umbrel. A personal app store with an unnecessarily official name.
+### Meuk voor Umbrel. Yet another app store, run by a person who really should have finished his résumé.
 
-I wanted to make a resume. Naturally, I started by maintaining an app store.
+I wanted to make a résumé. Naturally, I started maintaining an app store.
 
-**KoningKoffie** is a small community app store for [Umbrel](https://umbrel.com), containing things I wanted to run on my own hardware. The target audience is mostly me, but you're welcome to join the stakeholder meeting. Bring coffee. There is no agenda.
+This is my personal, unofficial community app store for [Umbrel](https://umbrel.com). It contains applications I wanted to run on my own hardware, packaged so that installing them is slightly less of an adventure than doing everything by hand.
 
-## The extensive catalogue
+The repository is publicly readable, but it is a personal hobby project. There is no company, no support contract, no roadmap committee and, regrettably, no budget for a coffee machine.
+
+## What's in the box?
+
+| Application | What it does |
+|---|---|
+| Reactive Resume | Create, manage and export professional résumés on your own server. |
+| Tdarr | Automate media transcoding and library health checks, including Intel hardware acceleration. |
+| Checkmate | Monitor services, uptime, response times and Docker containers. Includes Capture for hardware metrics. |
+| Keystone | Add local AI-powered search to UniFi Protect using a virtual AI Key. |
+| Scrypted | Bring compatible cameras and doorbells into Apple Home, Google Home or Alexa. |
+| SolidPing Agent | Run private network and Docker checks for an existing SolidPing account or server. |
 
 ### Reactive Resume
 
-Build a resume, pick a template, and export it as a PDF. Your accounts, resumes, and uploads stay on your Umbrel.
+The application that started this entirely unnecessary adventure. Create a résumé, select a template and export to PDF. Your accounts, résumés and uploads are stored on your Umbrel. Optional AI functionality requires your own provider.
 
-Finally, a way to tell employers you're good at prioritising without mentioning the infrastructure project you started to format your work history.
+Finally, a way to demonstrate excellent prioritisation skills without explaining how the résumé project became an infrastructure project.
 
 ### Tdarr
 
-Automate media transcoding and library health checks with configurable plugins and flows. Includes a server and a worker node, with Intel GPU support for Umbrel Home.
+A fully configurable transcoding and media-health-checking system, with a server and an internal worker named Umbrel. Intel Quick Sync or VAAPI can help reduce your media library's storage requirements.
 
-Because buying more storage would have been too straightforward.
+Because buying a bigger hard drive would have been suspiciously straightforward.
 
 ### Checkmate
 
-Monitor uptime, response times, and incidents for your websites and services. Includes Docker container monitoring and Capture for keeping an eye on your Umbrel's hardware.
+Monitor uptime, response times and incidents, with dashboards, notifications and status pages. A filtered Docker interface allows container monitoring, while Capture supplies host CPU, memory, disk and network metrics.
 
 An application that tells you when the other applications have stopped being applications. We have achieved management.
 
 ### Keystone
 
-Add local AI search to UniFi Protect through a virtual AI Key, with optional AI Port, face and plate recognition, and speech features. Built for Intel Umbrel Home, with guided network setup in your browser.
+A virtual AI Key for UniFi Protect, with local search and optional AI Port, face recognition, licence plate recognition and speech features. This package is intended for Intel Umbrel Home. Optional recognition features start disabled.
 
-For when remembering which camera saw something has become a task for another computer.
+For when remembering which camera saw something has become an unreasonable expectation of the person who owns the cameras.
 
 ### Scrypted
 
-Connect IP cameras and doorbells to Apple Home, Google Home or Alexa. Install the plugin for your camera brand, then choose where to watch the live feed.
+Connect cameras and doorbells from different manufacturers to your smart home. Install the appropriate plugins, verify your streams and pair your chosen ecosystem.
 
 The doorbell now rings on six devices. The parcel is still at the neighbour's.
 
 ### SolidPing Agent
 
-Run SolidPing checks inside your home network. Monitor Docker, check internal services and see the connection status from Umbrel. Your existing SolidPing server handles alerts and history.
+A private monitoring agent for an existing SolidPing installation. It runs checks from inside your network and discovers Docker containers through a filtered proxy. Your SolidPing server keeps the dashboards, alerts and history.
 
-The one part of the monitoring department that needs to be in the office.
+The one member of the monitoring department that actually needs to be in the office.
 
-### Packaged versions
+## Versions
 
-Each app's `umbrel-app.yml` records its packaged version.
+The table shows upstream application versions included in the store. A package may have an additional Umbrel-specific revision; its exact package version is recorded in its `umbrel-app.yml`. Capture is bundled with Checkmate, not a separate app.
 
 | App | Version |
 |---|---|
@@ -58,114 +69,99 @@ Each app's `umbrel-app.yml` records its packaged version.
 | Scrypted | [0.150.0](https://github.com/koush/scrypted/tree/v0.150.0) |
 | SolidPing Agent | [0.81.0](https://github.com/solidping/solidping/releases/tag/v0.81.0) |
 
-## Getting started
+## Installation
 
-Add this repository to your community app stores in Umbrel:
+1. Open the App Store on your Umbrel.
+2. Add this URL as a community app store:
 
-```text
-https://github.com/cschriel/Meuk-voor-Umbrel
-```
+   ```text
+   https://github.com/cschriel/Meuk-voor-Umbrel
+   ```
 
-Open **Koning Koffie** in the app store, choose an app, and install it. Open the installed app through Umbrel to get started.
+3. Open **Koning Koffie**, choose an app and install it.
+4. Launch the app through your Umbrel dashboard and follow its setup instructions.
 
-The procurement process is now complete. Please file your imaginary receipt.
+Congratulations. You have completed the procurement process without a single meeting.
 
-## A few useful setup notes
+## Compatibility and setup
+
+These packages are not universally compatible with every Umbrel device. Read the requirements below before installing, especially for applications that use hardware acceleration, host networking or access to local devices.
 
 ### Reactive Resume
 
-- By default, register and sign in at `http://<Umbrel-IPv4>:3067`.
-- If you use a reverse proxy, open the app's Umbrel settings under **Advanced → Environment variables**. Set `APP_URL` to the exact address you use, such as `https://resume.example.com`. Include any nonstandard port and omit the path. If the setting isn't listed, add it under **Custom variables** for the `server` service. Select **Apply and restart** and use that address for registration and sign-in. A different address can cause **Invalid Origin**.
-- Email delivery and password recovery by email need additional SMTP configuration. For the AI assistant, connect your own provider in Reactive Resume under **Settings → AI**.
+- Register and sign in using `http://<Umbrel-IPv4>:3067` by default.
+- For a reverse proxy or custom domain, set `APP_URL` in Umbrel's **Advanced → Environment variables** to the exact browser origin, without a path. Include a nonstandard port if needed. If necessary add it under **Custom variables** for the `server` service. Apply and restart, then use that same address to sign in. Otherwise you may receive **Invalid Origin**, a surprisingly accurate description of this project.
+- Configure SMTP if you need email delivery or password recovery. Connect your own AI provider under **Settings → AI**.
 
 ### Tdarr
 
-- Add a library with a source folder under `/media`, which maps to Umbrel's shared downloads folder.
-- Set the transcode cache to `/temp` and leave enough free disk space for it.
-- Review your plugins or flow before starting: Tdarr can replace original media files. Enthusiasm is not a backup strategy.
-- For Intel hardware encoding, choose a Quick Sync (QSV) or VAAPI plugin or flow. This package requires a host with `/dev/dri`; other hardware and external nodes need additional configuration.
-
-Before updating Tdarr, pause processing and let active jobs finish, then stop the app through Umbrel and back up its `app-data/koningkoffie-tdarr/data` directory. After upgrading, confirm the **Umbrel** node connects and test a copied media file with your CPU/GPU plugins or flows before resuming normal processing. To roll back, restore the pre-upgrade data together with the previous package/image. Updates from 2.x to the current 3.x release cross a major version; do not assume data written by 3.x can be opened by 2.x. Access continues through Umbrel's login, with Tdarr's own authentication explicitly disabled for the internal node.
-
-Tdarr 3.14.00 improves web interface loading times and masks more credentials in logs, reports and MCP responses. Check the new **Secret** switch on global and library variables that contain credentials.
-
-If upgrading from before 3.13.00, review custom plugins and scripts first. Version 3.13.00 updated the plugin Node.js runtime to 24.22.3, changed some ExifTool GPS/time-zone metadata and removed npm, pip and unused build tools from the container. Optional MCP support is available through **Tools → MCP**. See the [release notes](https://tdarr.io/download/#release-notes).
+- Add a library under `/media` (Umbrel's shared downloads) and use `/temp` as the transcode cache. Keep sufficient free space.
+- The package requires `/dev/dri`. For Intel hardware encoding, select QSV or VAAPI in the appropriate plugin or flow. External nodes require additional setup.
+- **Tdarr can replace your original media files.** Test your configuration on a copy before processing the library. Enthusiasm is not a backup strategy.
+- Before an upgrade, pause processing, let jobs finish, stop the app and back up `app-data/koningkoffie-tdarr/data`. Test the internal Umbrel node and a copied media file afterwards. Restore the matching old package and pre-upgrade data if rolling back. In particular, do not assume 3.x data works with 2.x.
+- Review custom plugins when crossing the 3.13.00 upgrade (Node.js 24 runtime and removed build tools), and use the Secret flag for sensitive variables introduced in 3.14.00. See [Tdarr release notes](https://tdarr.io/download/#release-notes). Tdarr's internal authentication is disabled for its worker; access is through Umbrel's login.
 
 ### Checkmate
 
-Create your administrator account on first launch. Use your Umbrel's local IPv4 address on port `52345`, and add monitors using addresses your Umbrel can reach.
-
-For **Docker container monitoring**, add a Docker monitor with this host URL:
-
-```text
-unix:///var/run/docker.sock
-```
-
-For **hardware monitoring**, add a monitor in **Infrastructure** named **Umbrel**:
-
-- **Capture endpoint:** `http://UMBREL-IP:59232/api/v1/metrics` — replace `UMBREL-IP` with your Umbrel's local IPv4 address.
-- **Authorization secret:** the app password shown by Umbrel for Checkmate, without a `Bearer` prefix. This is the hardware monitoring key; your Checkmate login is the account you create yourself.
-
-Email notifications need SMTP settings. Public status pages are visible to anyone who can reach the app on your network.
-
-This package requires an x86-64 CPU with AVX or an ARMv8.2-A or newer CPU. Raspberry Pi 4 is not supported.
-
-For diagnostics and backup or restore instructions, see the [Checkmate operations guide](koningkoffie-checkmate/OPERATIONS.md).
-
-If you installed package `4.4.0`, update to `4.4.0.1` or later. The original package used an image built from Checkmate 4.3.0. The corrected image includes monitor groups.
-
-When upgrading from Checkmate 4.1.x, back up first. The 4.2 series builds daily history summaries on first startup and applies your check-retention setting to old geo checks. Version 4.2.1 fixes Capture authentication for infrastructure monitors; no Capture settings change is needed. See the [4.2.0 migration notes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.0) and [4.2.1 fixes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.1).
+- Create an administrator account on first launch at your Umbrel's local IPv4 address, port `52345`.
+- For Docker monitoring, use `unix:///var/run/docker.sock`. The filtered local socket permits container monitoring and bounded logs, not Docker mutations or arbitrary file reads.
+- For hardware monitoring, create an **Infrastructure** monitor named **Umbrel**, with Capture endpoint `http://UMBREL-IP:59232/api/v1/metrics`. Replace the placeholder with your Umbrel IP. Use the app password shown by Umbrel as the authorization secret (no Bearer prefix). It is not your Checkmate login.
+- Requires x86-64 with AVX or ARMv8.2-A or newer. Raspberry Pi 4 is not supported. S.M.A.R.T. collection is not included; temperature availability depends on the hardware.
+- SMTP is needed for email notifications. Public status pages are visible to anyone who can reach the app.
+- If you installed package `4.4.0`, upgrade to `4.4.0.1` or later for the corrected image. Back up before migrating from 4.1.x; 4.2 introduces daily history summaries and old geo-check retention changes. See the [4.2.0 migration notes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.0), [4.2.1 fixes](https://github.com/bluewave-labs/Checkmate/releases/tag/v4.2.1) and the [operations guide](koningkoffie-checkmate/OPERATIONS.md).
 
 ### Keystone
 
-- Requires Intel x86-64 Umbrel Home with umbrelOS 2.0.1 or later, UniFi Protect 7.3+ on the same VLAN, and a dedicated unused LAN IP. The Intel image does not support ARM devices.
-- Open Keystone through Umbrel, enter Protect's address and the reserved Keystone IP, save, then restart the app through Umbrel. Keep **Require Umbrel login** enabled.
-- Adopt the virtual AI Key in Protect and enable Basic Understanding for your cameras. Local Find Anything is enabled; optional recognition, AI Port, speech and event descriptions start disabled.
-- Feature switches and tuning are available in **App Settings → Advanced → Environment Variables**. Credentials and additional options belong in the persistent configuration file.
-- Before upgrading, stop the app and back up its complete data directory and Umbrel settings. Existing devices rejected by Protect 7.4.118+ need the [adoption migration](koningkoffie-keystone/README.md#protect-74118-adoption-migration), preserving TLS pins. Afterwards, verify adoption, Find Anything and any optional features you use.
-
-Keystone is an unofficial community project, unaffiliated with Ubiquiti. This package has local configuration and setup tests; the 0.1.16 upgrade still needs testing on physical Umbrel hardware. See the [Keystone guide](koningkoffie-keystone/README.md) for network setup, model choices, backup and recovery, and the [acceptance checklist](koningkoffie-keystone/ACCEPTANCE.md) for on-device checks.
+- Requires Intel x86-64 Umbrel Home, umbrelOS 2.0.1 or later, UniFi Protect 7.3+ on the same VLAN and a dedicated unused LAN IP. ARM hardware is not supported.
+- Open the app, enter the Protect address and reserved Keystone IP, save and restart through Umbrel. Keep **Require Umbrel login** enabled. Adopt the virtual AI Key in Protect and enable Basic Understanding on the intended cameras.
+- Local Find Anything is enabled; optional recognition, AI Port, speech and event descriptions start disabled. Feature switches are in **App Settings → Advanced → Environment Variables**; credentials and additional options belong in the persistent configuration file. Use recognition only where you have the appropriate model rights and permission.
+- Stop and back up the complete data directory and Umbrel settings before upgrading. Existing devices rejected by Protect 7.4.118+ need the [adoption migration](koningkoffie-keystone/README.md#protect-74118-adoption-migration), preserving TLS pins. Verify adoption and search afterwards.
+- Keystone is an independent community project, not affiliated with Ubiquiti. Package 0.1.16 has local setup tests but still requires physical Umbrel hardware verification. See the [setup guide](koningkoffie-keystone/README.md) and [acceptance checklist](koningkoffie-keystone/ACCEPTANCE.md).
 
 ### Scrypted
 
-- Open Scrypted from your Umbrel dashboard on a trusted LAN and create the administrator account immediately. On umbrelOS with local HTTPS, the default address is `https://umbrel.local:11080/`. Scrypted uses its own login. Umbrel handles TLS and forwards HTTP to Scrypted on port `11080`.
-- If the first release opened a blank page, update to package `0.150.0.1` or later and reopen from the dashboard. Replace old bookmarks. The server and data directory are unchanged.
-- Host networking lets cameras and smart home devices reach Scrypted directly. Keep TCP ports `10443` (Scrypted's native HTTPS), `11080` (console) and `10081` (debug) free and local. Use HTTPS for sign-in. Plugins can open additional ports.
-- Install a camera plugin and check live video. If discovery picks the wrong address, set **Scrypted Server Address** to Umbrel's LAN IP. For pairing issues, see [HomeKit troubleshooting](https://docs.scrypted.app/homekit-troubleshooting.html). This package leaves Umbrel's mDNS service alone.
-- The full image supports amd64 and arm64. GPU and USB passthrough are disabled. The optional paid NVR needs separate recording storage.
-
-**Moving from Denny's store?** In the old Scrypted console, choose **Settings → Backup**, save the file securely, then stop the old app before installing this one. The two apps use different data directories and both need port `11080`. Choose **Settings → Restore** in the new console, check the server address and test your cameras before removing the old app. [Scrypted backups](https://docs.scrypted.app/maintenance/migration.html) exclude NVR recordings.
-
-**Updating the store package.** In GitHub, choose **Actions → Update Scrypted → Run workflow** on `master`. The manual workflow checks the stable server and Docker tags, tests the container, then publishes the new version to this store. To check locally without writing files, run `python3 .github/scripts/update_scrypted.py --dry-run`. There is no scheduled Scrypted update or Watchtower container.
-
-**Updating your installation.** Back up Scrypted, then apply the update in Umbrel. Verify sign-in, live video and any paired devices afterwards. For a full rollback, stop the app and save `app-data/koningkoffie-scrypted/data` before updating. Restore that copy with the matching old package if needed.
+- Open Scrypted on a trusted LAN and create its administrator account immediately. The default local HTTPS address is `https://umbrel.local:11080/` on umbrelOS with local HTTPS.
+- Scrypted handles its own login, while Umbrel terminates TLS on the console. Keep ports `10443`, `11080` and `10081` free and local. Do not forward them to the internet. Host networking is used for discovery; plugins may open additional ports.
+- Install a camera plugin and verify the live stream. If discovery selects the wrong address, configure **Scrypted Server Address** to your Umbrel's LAN IP. See [HomeKit troubleshooting](https://docs.scrypted.app/homekit-troubleshooting.html).
+- The full image supports amd64 and arm64. GPU/USB passthrough is disabled. Optional paid NVR functionality needs separate recording storage.
+- If you encountered the original blank console, update to package `0.150.0.1` or later and reopen from the dashboard.
+- Moving from Denny's store? Back up from **Settings → Backup**, stop the old app before installing this one (both need port 11080), then restore from **Settings → Restore**. Test before removing the old app. [Scrypted backups](https://docs.scrypted.app/maintenance/migration.html) do not include NVR recordings.
+- Before updating, save the app's backup and stop it for a copy of `app-data/koningkoffie-scrypted/data`. After updating verify login, live feeds and paired devices; restore matching old data and package if necessary.
+- Maintainers can run **Actions → Update Scrypted → Run workflow** on `master`, or check locally with `python3 .github/scripts/update_scrypted.py --dry-run`. There is no Watchtower container or scheduled Scrypted workflow in the repository.
 
 ### SolidPing Agent
 
-On umbrelOS 2.0 or later, create a private location in SolidPing. Open **App Settings → Advanced → Environment Variables** in Umbrel and save the one-time token in `SP_AGENT_ENROLLMENT_TOKEN`. Set `SP_AGENT_SERVER_URL` first if you run your own HTTPS server. Remove the token once connected. Keep **Require Umbrel login** enabled.
+- Requires umbrelOS 2.0+. Create a private location in SolidPing and enter the one-time token as `SP_AGENT_ENROLLMENT_TOKEN` under **App Settings → Advanced → Environment Variables**. If self-hosting SolidPing, set `SP_AGENT_SERVER_URL` to your trusted HTTPS server first. Remove the token once the agent is connected. Keep **Require Umbrel login** enabled.
+- New agents need explicit LAN permissions via `SP_AGENT_ALLOWED_NETWORKS`. Allow only networks you administer. LAN discovery is disabled by default; Docker discovery works independently. Use `unix:///var/run/docker.sock` for Docker checks on that private location.
+- The proxy filters sensitive container information and blocks Docker control operations. Only enroll with an organization you trust to check your network.
+- See the [agent guide](koningkoffie-solidping-agent/README.md) for [network access](koningkoffie-solidping-agent/README.md#network-access), [optional discovery](koningkoffie-solidping-agent/README.md#optional-lan-discovery), enrollment and recovery. Hardware verification is still pending.
 
-New agents need explicit permission for LAN checks. Set `SP_AGENT_ALLOWED_NETWORKS` to the networks you want to monitor. See [network access](koningkoffie-solidping-agent/README.md#network-access) for examples and the migration timeline.
+## Updates, testing and backups
 
-Use `unix:///var/run/docker.sock` for Docker checks on that private location. The agent has access to a filtered proxy. Docker discovery works independently of [optional LAN discovery](koningkoffie-solidping-agent/README.md#optional-lan-discovery), which defaults to off. Read the [agent guide](koningkoffie-solidping-agent/README.md) for permissions, enrollment, recovery and on-device tests. This package still needs verification on Umbrel hardware.
+I try to keep the packages current and use automated checks to catch packaging regressions before merging changes. Passing tests is not the same as running every app on every conceivable combination of hardware, network and optimism.
 
-## Support
+Package updates are published here; you decide when to install an update on your Umbrel. Read the relevant release notes, back up persistent data and check your installation afterwards. A rollback may require both the earlier package and its matching data backup.
 
-There is no support department. There is a person with a browser, several open tabs, and a growing suspicion that this could have been simpler.
+This store does not silently upgrade your running apps. It also does not magically repair incorrect network settings, restore files you deleted, or remove the consequences of clicking **Yes** before reading the question.
 
-If something breaks, [open an issue](https://github.com/cschriel/Meuk-voor-Umbrel/issues). Include what you were trying to do, what happened, and any useful error messages. This converts the problem into a problem with a number, which is at least administratively satisfying.
+## Warranty, support and other imaginary departments
 
-## Contributing
+**Warranty: up to the front door.** Unfortunately, this is a download, so there isn't even a front door.
 
-Found something worth fixing? Pull requests are welcome.
+This is an unofficial personal hobby project, provided as-is, with no guarantees of availability, compatibility, security, performance or fitness for your particular purpose. Use it at your own risk, keep backups and don't make it responsible for anything you cannot afford to lose. Nothing here changes the licences or terms of the upstream software.
 
-Found a way to turn this into a subscription platform? Please close the tab.
+There is no SLA. There is no 24/7 helpdesk. There is, however, a person with a browser, a limited quantity of free time and an increasingly questionable relationship with coffee.
+
+If you find a problem with the packaging, [open an issue](https://github.com/cschriel/Meuk-voor-Umbrel/issues). Include the app and package version, your Umbrel model and OS version, what you expected, what happened and relevant logs with secrets removed. For application bugs unrelated to the package, use the relevant upstream project's issue tracker.
+
+Useful pull requests are welcome. If your proposed improvement involves a pricing page, an enterprise sales team or a mandatory monthly stakeholder meeting, please reconsider your life choices.
 
 ## Credit where it's due
 
-The actual applications are built by the people behind [Reactive Resume](https://github.com/reactive-resume/reactive-resume), [Tdarr](https://tdarr.io), [Checkmate](https://github.com/bluewave-labs/Checkmate), [Capture](https://github.com/bluewave-labs/capture), [Keystone](https://github.com/seeARMS/keystone), [Scrypted](https://github.com/koush/scrypted) and [SolidPing](https://github.com/solidping/solidping). Thanks to [Denny's Scrypted package](https://github.com/dennysubke/dennys-umbrel-app-store/tree/master/denny-scrypted) for the Umbrel example. [Umbrel](https://umbrel.com) provides the platform.
+The actual applications are built by [Reactive Resume](https://github.com/reactive-resume/reactive-resume), [Tdarr](https://tdarr.io), [Checkmate](https://github.com/bluewave-labs/Checkmate), [Capture](https://github.com/bluewave-labs/capture), [Keystone](https://github.com/seeARMS/keystone), [Scrypted](https://github.com/koush/scrypted) and [SolidPing](https://github.com/solidping/solidping). [Denny's Scrypted package](https://github.com/dennysubke/dennys-umbrel-app-store/tree/master/denny-scrypted) provided a helpful example, and [Umbrel](https://umbrel.com) provides the platform.
 
-I provide the packaging, the coffee, and another place for a configuration error to occur.
+They build the applications. I package them, document them and occasionally introduce a new opportunity for a configuration error.
 
 ---
 
-Built for personal use. Documented with disproportionate confidence.
+Built for personal use. Maintained voluntarily. Documented with disproportionate confidence. ☕
